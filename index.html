@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS — Motor de Historia Alternativa</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0c;--bg2:#111114;--bg3:#18181d;--bg4:#1e1e24;
+  --border:#2a2a35;--border2:#3a3a48;--border3:#4a4a5a;
+  --text:#e8e8f0;--text2:#9898b0;--text3:#5a5a72;--text4:#3a3a4a;
+  --amber:#f0a020;--amber2:#ffcc60;--amber3:#3d2a00;--amber4:#2a1a00;
+  --teal:#20c0a0;--teal2:#60e8d0;--teal3:#002820;
+  --coral:#e05040;--coral2:#ff8070;--coral3:#3d0800;
+  --blue:#4080e0;--blue2:#80b8ff;
+  --green:#30b860;--green2:#70d890;--green3:#002810;
+  --purple:#9060d0;--purple2:#c090ff;--purple3:#180030;
+  --mono:'JetBrains Mono','Fira Code','Courier New',monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --r:6px;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:13px;overflow:hidden}
+.app{display:grid;grid-template-columns:265px 1fr 295px;grid-template-rows:50px calc(100vh - 50px);height:100vh}
+.header{grid-column:1/-1;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 18px;gap:16px;z-index:20}
+.logo{font-family:var(--mono);font-size:16px;font-weight:700;letter-spacing:.1em;color:var(--amber)}
+.logo span{color:var(--text4);font-weight:400}
+.hdiv{width:1px;height:22px;background:var(--border)}
+.hsub{font-size:10px;color:var(--text3);font-family:var(--mono)}
+.tabs{display:flex;gap:3px;margin-left:auto}
+.tab{padding:5px 13px;border-radius:var(--r);border:1px solid var(--border);background:transparent;color:var(--text2);font-size:11px;cursor:pointer;font-family:var(--mono);transition:.15s;white-space:nowrap}
+.tab.active{background:var(--amber3);border-color:var(--amber);color:var(--amber)}
+.tab:hover:not(.active){border-color:var(--border2);color:var(--text)}
+.left{background:var(--bg2);border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column}
+.left::-webkit-scrollbar{width:3px}
+.left::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.lh{padding:12px 12px 10px;border-bottom:1px solid var(--border);flex-shrink:0}
+.lh-title{font-size:9px;font-family:var(--mono);color:var(--text3);letter-spacing:.14em;text-transform:uppercase;margin-bottom:7px}
+.catf{display:flex;flex-wrap:wrap;gap:3px}
+.cbtn{padding:3px 8px;border-radius:3px;font-size:9px;font-family:var(--mono);cursor:pointer;transition:.15s;background:var(--bg3);border:1px solid var(--border);color:var(--text3)}
+.cbtn:hover{border-color:var(--border2);color:var(--text2)}
+.cbtn.on-pol{background:rgba(64,128,224,.18);border-color:#4080e0;color:#80b8ff}
+.cbtn.on-tech{background:rgba(32,192,160,.18);border-color:#20c0a0;color:#60e8d0}
+.cbtn.on-eco{background:rgba(240,160,32,.18);border-color:#f0a020;color:#ffcc60}
+.cbtn.on-rel{background:rgba(144,96,208,.18);border-color:#9060d0;color:#c090ff}
+.cbtn.on-conf{background:rgba(224,80,64,.18);border-color:#e05040;color:#ff8070}
+.elist{padding:8px;flex:1}
+.ecard{border:1px solid var(--border);border-radius:var(--r);padding:9px 11px;margin-bottom:4px;cursor:pointer;transition:.15s;background:var(--bg3);position:relative;overflow:hidden}
+.ecard::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--cc,var(--border))}
+.ecard:hover{border-color:var(--border2);background:var(--bg4)}
+.ecard.sel{border-color:var(--amber);background:var(--amber4)}
+.ecard.sel::before{background:var(--amber)}
+.ecard.aff-hi{border-color:var(--coral);background:rgba(61,8,0,.45)}
+.ecard.aff-md{border-color:var(--amber);background:rgba(61,42,0,.38)}
+.ecard.aff-lo{border-color:var(--teal);background:rgba(0,40,32,.28)}
+.er1{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:2px}
+.en{font-size:12px;font-weight:600;color:var(--text);padding-left:7px;line-height:1.3}
+.ecard.sel .en{color:var(--amber2)}
+.ey{font-family:var(--mono);font-size:10px;color:var(--text3);white-space:nowrap;margin-left:6px;margin-top:1px}
+.etag{font-size:10px;color:var(--text3);padding-left:7px;line-height:1.3}
+.ebadge{display:none;font-size:9px;font-family:var(--mono);padding:2px 6px;border-radius:3px;margin-top:4px;margin-left:7px}
+.aff-hi .ebadge{display:inline-block;background:var(--coral3);color:var(--coral2);border:1px solid var(--coral)}
+.aff-md .ebadge{display:inline-block;background:var(--amber3);color:var(--amber2);border:1px solid var(--amber)}
+.aff-lo .ebadge{display:inline-block;background:var(--teal3);color:var(--teal2);border:1px solid var(--teal)}
+.center{background:var(--bg);position:relative;overflow:hidden}
+canvas#cv{display:block}
+.sbar{position:absolute;bottom:0;left:0;right:0;height:22px;background:var(--bg2);border-top:1px solid var(--border);display:flex;align-items:center;padding:0 12px;gap:10px;font-size:9px;font-family:var(--mono);color:var(--text3);z-index:5}
+.sdot{width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0}
+.sdot.pulse{animation:sp 1.4s ease-in-out infinite}
+@keyframes sp{0%,100%{opacity:1}50%{opacity:.3}}
+.tip{position:fixed;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r);padding:10px 13px;font-size:11px;pointer-events:none;z-index:300;max-width:230px;display:none;box-shadow:0 4px 20px rgba(0,0,0,.7)}
+.tip.on{display:block}
+.tip-name{font-weight:700;color:var(--amber2);margin-bottom:3px;font-size:12px}
+.tip-year{font-family:var(--mono);font-size:9px;color:var(--text3);margin-bottom:4px}
+.tip-desc{font-size:10px;color:var(--text2);line-height:1.5}
+.ov{display:none;position:absolute;inset:0;z-index:10;overflow-y:auto;background:var(--bg)}
+.ov.on{display:block}
+.ov-in{padding:20px;max-width:900px;margin:0 auto}
+.ov-title{font-family:var(--mono);font-size:15px;color:var(--amber);margin-bottom:4px;letter-spacing:.07em}
+.ov-sub{font-size:11px;color:var(--text3);margin-bottom:18px}
+/* DIVERGENCE */
+.div-header{display:grid;grid-template-columns:1fr 1fr;gap:1px;border-radius:var(--r) var(--r) 0 0;overflow:hidden;margin-bottom:1px}
+.div-th{padding:9px 14px;font-family:var(--mono);font-size:11px;font-weight:700;text-align:center}
+.div-real{background:var(--teal3);color:var(--teal2);border:1px solid var(--teal)}
+.div-alt{background:var(--coral3);color:var(--coral2);border:1px solid var(--coral)}
+.div-rows{display:grid;grid-template-columns:1fr 1fr;gap:1px}
+.dc{padding:11px 14px;border-bottom:1px solid var(--border);font-size:11px;line-height:1.6}
+.dc-r{background:rgba(32,192,160,.03)}
+.dc-a{background:rgba(224,80,64,.03)}
+.dc-year{font-family:var(--mono);font-size:9px;color:var(--text3);margin-bottom:3px;text-transform:uppercase;letter-spacing:.07em}
+.dc-name{font-size:12px;font-weight:700;margin-bottom:5px}
+.dc-r .dc-name{color:var(--teal2)}
+.dc-a .dc-name{color:var(--coral2)}
+.dc-a.modded .dc-name{color:var(--amber2)}
+.dc-body{font-size:11px;color:var(--text2);line-height:1.65}
+.dc-dim-impacts{margin-top:10px;display:flex;flex-direction:column;gap:5px}
+.dc-dim-row{font-size:10px;padding:6px 8px;background:var(--bg4);border-radius:var(--r);line-height:1.5;border-left:2px solid var(--border2)}
+.dc-dim-row b{font-weight:700}
+.dc.dim{opacity:.35}
+.dc.proj .dc-year::after{content:' — PROYECTADO';color:var(--amber);font-style:italic}
+.dbadge{display:inline-block;padding:2px 7px;border-radius:3px;font-size:8px;font-family:var(--mono);margin-bottom:5px}
+.dbadge-mod{background:var(--amber3);color:var(--amber2);border:1px solid var(--amber)}
+.dbadge-unc{background:var(--bg4);color:var(--text3);border:1px solid var(--border)}
+.dbadge-frag{background:var(--coral3);color:var(--coral2);border:1px solid var(--coral)}
+.div-empty{padding:50px 20px;text-align:center;color:var(--text3);font-size:12px;font-family:var(--mono);line-height:1.8}
+/* METHODOLOGY */
+.mb{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:15px;margin-bottom:10px}
+.mb-title{font-family:var(--mono);font-size:10px;color:var(--amber2);font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.1em}
+.mb-body{font-size:11px;color:var(--text2);line-height:1.75}
+.mb-body b{color:var(--text);font-weight:600}
+.cert-grid{display:flex;flex-direction:column;gap:7px}
+.cert-item-full{display:flex;align-items:flex-start;gap:10px;padding:9px;background:var(--bg4);border-radius:var(--r)}
+.ci-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;margin-top:2px}
+.ci-title{font-size:11px;font-weight:700;margin-bottom:2px}
+.ci-desc{font-size:10px;color:var(--text2);line-height:1.5}
+.src-list{list-style:none;display:flex;flex-direction:column;gap:4px}
+.src-list li{font-size:10px;color:var(--text2);padding:5px 8px;background:var(--bg4);border-radius:var(--r);border-left:2px solid var(--border2)}
+.src-list li b{color:var(--text);font-weight:600}
+/* RIGHT */
+.right{background:var(--bg2);border-left:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column}
+.right::-webkit-scrollbar{width:3px}
+.right::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.rs{border-bottom:1px solid var(--border);padding:13px}
+.slabel{font-size:9px;font-family:var(--mono);color:var(--text3);letter-spacing:.14em;text-transform:uppercase;margin-bottom:9px;display:flex;align-items:center;gap:7px}
+.sl-dot{width:5px;height:5px;border-radius:50%;background:var(--amber);flex-shrink:0}
+.steps{display:flex;align-items:center;gap:5px;margin-bottom:10px}
+.step-n{width:22px;height:22px;border-radius:50%;border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:10px;font-family:var(--mono);color:var(--text3);flex-shrink:0;transition:.3s}
+.step-n.act{border-color:var(--amber);color:var(--amber);background:var(--amber3)}
+.step-n.done{border-color:var(--green);color:var(--green);background:var(--green3)}
+.step-ln{flex:1;height:1px;background:var(--border);transition:.3s}
+.step-ln.done{background:var(--green)}
+.hint{font-size:10px;color:var(--text2);line-height:1.55;padding:8px 10px;background:var(--bg3);border-radius:var(--r);border-left:2px solid var(--amber)}
+.hint b{color:var(--amber2);font-weight:600}
+.edb{background:var(--bg3);border-radius:var(--r);padding:11px;border:1px solid var(--border)}
+.edb-empty{font-size:11px;color:var(--text3);font-style:italic;line-height:1.6;text-align:center;padding:18px 8px}
+.edb-year{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--amber);line-height:1;margin-bottom:5px}
+.edb-name{font-size:13px;font-weight:700;color:var(--text);margin-bottom:6px;line-height:1.3}
+.edb-desc{font-size:11px;color:var(--text2);line-height:1.65;margin-bottom:8px}
+.edb-tags{display:flex;flex-wrap:wrap;gap:4px}
+.etg{padding:3px 8px;border-radius:3px;font-size:9px;font-family:var(--mono)}
+.etg-fact{background:var(--green3);color:var(--green2);border:1px solid var(--green)}
+.etg-mod{background:var(--purple3);color:var(--purple2);border:1px solid var(--purple)}
+.shock-wrap{position:relative;height:52px;background:var(--bg4);border-radius:var(--r);overflow:hidden;border:1px solid var(--border)}
+canvas#seismo{display:block;width:100%;height:100%}
+.shock-lbl{position:absolute;top:5px;left:8px;font-size:8px;font-family:var(--mono);color:var(--text4)}
+.shock-val{position:absolute;top:5px;right:8px;font-size:12px;font-family:var(--mono);color:var(--amber);font-weight:700}
+.shock-idle-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--text4);font-family:var(--mono)}
+.cert-legend{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.cl-item{display:flex;align-items:center;gap:4px;font-size:9px;color:var(--text3);font-family:var(--mono)}
+.cdot{display:inline-block;width:6px;height:6px;border-radius:50%}
+.cdot-f{background:var(--green)}
+.cdot-i{background:var(--amber)}
+.cdot-s{background:var(--coral)}
+.imp-empty{font-size:10px;color:var(--text3);font-style:italic;text-align:center;padding:14px 0}
+.imp-dim{margin-bottom:9px}
+.imp-dim:last-child{margin-bottom:0}
+.imp-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;cursor:pointer;user-select:none}
+.imp-hdr:hover .imp-lbl{color:var(--text)}
+.imp-lbl{font-size:11px;font-weight:600;color:var(--text2);transition:.15s;display:flex;align-items:center;gap:5px}
+.imp-score{font-family:var(--mono);font-size:11px;font-weight:700;display:flex;align-items:baseline;gap:5px}
+.imp-score-word{font-size:9px;font-weight:400;color:var(--text3)}
+.imp-track{height:5px;background:var(--bg4);border-radius:3px;overflow:hidden;margin-bottom:3px}
+.imp-fill{height:100%;border-radius:3px;transition:width .7s cubic-bezier(.4,0,.2,1)}
+.imp-narr{font-size:10px;color:var(--text2);line-height:1.6;display:none;padding:8px 10px;background:var(--bg4);border-radius:var(--r);border-left:2px solid var(--border2);margin-top:4px}
+.imp-narr.open{display:block}
+.imp-hint{font-size:9px;color:var(--text4);font-family:var(--mono);text-align:right;margin-bottom:4px}
+.frag-top{display:flex;align-items:baseline;gap:8px;margin-bottom:7px}
+.frag-num{font-size:30px;font-family:var(--mono);font-weight:700;line-height:1;transition:.5s}
+.frag-meta{display:flex;flex-direction:column;gap:2px}
+.frag-level{font-size:11px;font-weight:600}
+.frag-sub{font-size:10px;color:var(--text3)}
+.frag-track{height:9px;border-radius:5px;background:var(--bg4);overflow:hidden;margin-bottom:5px}
+.frag-fill{height:100%;border-radius:5px;transition:width .9s cubic-bezier(.4,0,.2,1)}
+.frag-scale{display:flex;justify-content:space-between;font-size:9px;color:var(--text3);font-family:var(--mono);margin-bottom:7px}
+.frag-warn{font-size:10px;color:var(--coral2);padding:7px 9px;background:var(--coral3);border-radius:var(--r);border:1px solid var(--coral);line-height:1.5;margin-bottom:7px;display:none}
+.frag-warn.on{display:block}
+.frag-assum{display:flex;flex-direction:column;gap:4px}
+.fa-label{font-size:9px;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px}
+.fa-item{font-size:10px;color:var(--text2);line-height:1.5;padding:5px 8px;background:var(--bg4);border-radius:var(--r);border-left:2px solid var(--border)}
+.fa-item.strong{border-left-color:var(--coral);color:var(--coral2)}
+.frag-empty{font-size:10px;color:var(--text3);font-style:italic;text-align:center;padding:12px 0}
+.mod-empty{font-size:10px;color:var(--text3);font-style:italic;text-align:center;padding:14px 0}
+.mod-types{display:flex;gap:4px;margin-bottom:9px}
+.mt-btn{flex:1;padding:7px 3px;background:var(--bg4);border:1px solid var(--border2);color:var(--text2);font-family:var(--mono);font-size:10px;border-radius:var(--r);cursor:pointer;transition:.15s;text-align:center;line-height:1.3}
+.mt-btn:hover{border-color:var(--border3);color:var(--text)}
+.mt-btn.act{border-color:var(--amber);color:var(--amber2);background:var(--amber3)}
+.mod-desc{font-size:10px;color:var(--text2);line-height:1.55;padding:8px;background:var(--bg4);border-radius:var(--r);margin-bottom:9px;min-height:48px}
+.btn-apply{width:100%;padding:9px;background:var(--amber3);border:1px solid var(--amber);color:var(--amber2);font-family:var(--mono);font-size:11px;font-weight:700;border-radius:var(--r);cursor:pointer;transition:.15s;letter-spacing:.05em}
+.btn-apply:hover:not(:disabled){background:var(--amber);color:#000}
+.btn-apply:disabled{opacity:.35;cursor:default}
+.btn-reset{width:100%;padding:6px;background:transparent;border:1px solid var(--border);color:var(--text3);font-family:var(--mono);font-size:10px;border-radius:var(--r);cursor:pointer;margin-top:5px;transition:.15s}
+.btn-reset:hover{border-color:var(--coral);color:var(--coral2)}
+.onboard{position:fixed;inset:0;z-index:999;background:rgba(10,10,12,.97);display:flex;align-items:center;justify-content:center;padding:20px}
+.ob-card{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;padding:30px 34px;max-width:500px;width:100%}
+.ob-logo{font-family:var(--mono);font-size:26px;font-weight:700;color:var(--amber);letter-spacing:.12em;margin-bottom:4px}
+.ob-logo span{color:var(--text3);font-weight:400}
+.ob-sub{font-size:11px;color:var(--text3);margin-bottom:22px}
+.ob-steps{display:flex;flex-direction:column;gap:12px;margin-bottom:22px}
+.ob-step{display:flex;align-items:flex-start;gap:12px}
+.ob-num{width:24px;height:24px;border-radius:50%;background:var(--amber3);border:1px solid var(--amber);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;color:var(--amber2);flex-shrink:0;margin-top:1px}
+.ob-stitle{font-size:12px;font-weight:700;color:var(--text);margin-bottom:2px}
+.ob-sdesc{font-size:11px;color:var(--text2);line-height:1.5}
+.ob-note{font-size:10px;color:var(--text2);line-height:1.6;padding:10px 12px;background:var(--bg3);border-radius:var(--r);border-left:2px solid var(--amber);margin-bottom:18px}
+.ob-note b{color:var(--amber2)}
+.ob-btn{width:100%;padding:11px;background:var(--amber);border:none;color:#000;font-family:var(--mono);font-size:13px;font-weight:700;border-radius:var(--r);cursor:pointer;letter-spacing:.07em;transition:.15s}
+.ob-btn:hover{background:var(--amber2)}
+</style>
+</head>
+<body>
+
+<div class="onboard" id="onboard">
+  <div class="ob-card">
+    <div class="ob-logo">NEXUS<span>://</span></div>
+    <div class="ob-sub">Motor de Historia Alternativa — 12 eventos que cambiaron el mundo</div>
+    <div class="ob-steps">
+      <div class="ob-step">
+        <div class="ob-num">1</div>
+        <div>
+          <div class="ob-stitle">Elige un evento histórico</div>
+          <div class="ob-sdesc">Selecciona cualquier evento del mapa o de la lista izquierda. Verás su contexto y sus consecuencias documentadas.</div>
+        </div>
+      </div>
+      <div class="ob-step">
+        <div class="ob-num">2</div>
+        <div>
+          <div class="ob-stitle">Decide qué cambia</div>
+          <div class="ob-sdesc">¿Y si ese evento nunca ocurrió? ¿Y si tuvo el resultado opuesto? ¿Y si llegó 50 años antes? Elige tu versión alternativa.</div>
+        </div>
+      </div>
+      <div class="ob-step">
+        <div class="ob-num">3</div>
+        <div>
+          <div class="ob-stitle">Explora las consecuencias</div>
+          <div class="ob-sdesc">El motor muestra cómo ese cambio habría afectado la política, la tecnología, la economía, la cultura y los conflictos del mundo.</div>
+        </div>
+      </div>
+    </div>
+    <div class="ob-note">NEXUS distingue entre <b>datos históricos</b>, <b>inferencias razonables</b> y <b>suposiciones especulativas</b>. Siempre sabrás qué tan sólido es cada argumento.</div>
+    <button class="ob-btn" id="ob-btn">EXPLORAR LA HISTORIA →</button>
+  </div>
+</div>
+
+<div class="app">
+<div class="header">
+  <div class="logo">NEXUS<span>://</span></div>
+  <div class="hdiv"></div>
+  <div class="hsub">12 EVENTOS · 5 DIMENSIONES</div>
+  <div class="tabs">
+    <button class="tab active" id="tab-net" onclick="setMode('net')">Mapa causal</button>
+    <button class="tab" id="tab-div" onclick="setMode('div')">Comparar timelines</button>
+    <button class="tab" id="tab-meth" onclick="setMode('meth')">Metodología</button>
+  </div>
+</div>
+
+<div class="left">
+  <div class="lh">
+    <div class="lh-title">Filtrar por tipo</div>
+    <div class="catf">
+      <button class="cbtn on-pol" data-cat="pol" onclick="toggleCat('pol',this)">Política</button>
+      <button class="cbtn on-tech" data-cat="tech" onclick="toggleCat('tech',this)">Tecnología</button>
+      <button class="cbtn on-eco" data-cat="eco" onclick="toggleCat('eco',this)">Economía</button>
+      <button class="cbtn on-rel" data-cat="rel" onclick="toggleCat('rel',this)">Cultura</button>
+      <button class="cbtn on-conf" data-cat="conf" onclick="toggleCat('conf',this)">Conflicto</button>
+    </div>
+  </div>
+  <div class="elist" id="elist"></div>
+</div>
+
+<div class="center" id="center">
+  <canvas id="cv"></canvas>
+  <div class="tip" id="tip"></div>
+  <div class="sbar">
+    <span class="sdot" id="sdot"></span>
+    <span id="stext">Selecciona un evento para comenzar</span>
+    <span style="margin-left:auto;color:var(--text4)">NEXUS · 2024</span>
+  </div>
+  <div class="ov" id="ov-div">
+    <div class="ov-in">
+      <div class="ov-title">COMPARADOR DE TIMELINES</div>
+      <div class="ov-sub" id="div-sub">Aplica una modificación en el mapa causal para activar el comparador</div>
+      <div id="div-content"><div class="div-empty">← Aplica una modificación en "Mapa causal"<br>para ver el antes y después</div></div>
+    </div>
+  </div>
+  <div class="ov" id="ov-meth">
+    <div class="ov-in">
+      <div class="ov-title">METODOLOGÍA</div>
+      <div class="ov-sub">Cómo funciona el motor y en qué se basa</div>
+      <div class="mb"><div class="mb-title">El motor causal</div><div class="mb-body">NEXUS modela la historia como una <b>red de causas y consecuencias</b>. Cada evento tiene raíces (qué lo hizo posible) y ramificaciones (qué desencadenó). Cuando modificas un evento, el sistema calcula cómo ese cambio se propaga hacia el futuro, con un principio claro: <b>cuanto más lejos en el tiempo, más incierto es el efecto</b>.<br><br>Los impactos se expresan en una escala de −100 a +100 por dimensión. El signo indica la dirección; la magnitud, la intensidad estimada.</div></div>
+      <div class="mb"><div class="mb-title">Los tres niveles de certeza</div><div class="cert-grid">
+        <div class="cert-item-full"><div class="ci-dot" style="background:var(--green)"></div><div><div class="ci-title" style="color:var(--green2)">Dato histórico</div><div class="ci-desc">Evidencia documentada con amplio respaldo académico.</div></div></div>
+        <div class="cert-item-full"><div class="ci-dot" style="background:var(--amber)"></div><div><div class="ci-title" style="color:var(--amber2)">Inferencia razonable</div><div class="ci-desc">Extrapolación fundada, debatida entre especialistas pero respaldada por argumentos serios.</div></div></div>
+        <div class="cert-item-full"><div class="ci-dot" style="background:var(--coral)"></div><div><div class="ci-title" style="color:var(--coral2)">Suposición especulativa</div><div class="ci-desc">Premisa necesaria para el escenario, pero frágil. Si falla, el argumento se derrumba.</div></div></div>
+      </div></div>
+      <div class="mb"><div class="mb-title">El Fragility Score</div><div class="mb-body">Mide qué porcentaje del escenario alternativo descansa sobre suposiciones frágiles. <b style="color:var(--green2)">0–40 %:</b> base sólida. <b style="color:var(--amber2)">40–65 %:</b> inferencia con advertencias. <b style="color:var(--coral2)">65–100 %:</b> intelectualmente estimulante, históricamente frágil.</div></div>
+      <div class="mb"><div class="mb-title">Referencias</div><ul class="src-list">
+        <li><b>Niall Ferguson</b> — Virtual History (1997)</li>
+        <li><b>Geoffrey Hawthorn</b> — Plausible Worlds (1991)</li>
+        <li><b>Robert Cowley (ed.)</b> — What If? (1999)</li>
+        <li><b>Charles Tilly</b> — Coercion, Capital, and European States (1992)</li>
+        <li><b>Michael Mann</b> — The Sources of Social Power (4 vols.)</li>
+        <li><b>Randall Collins</b> — Macro-History (1999)</li>
+      </ul></div>
+      <div style="text-align:center;padding:20px 0"><button class="btn-apply" style="max-width:220px" onclick="setMode('net')">← Volver al mapa</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="right">
+  <div class="rs">
+    <div class="slabel"><span class="sl-dot"></span>Guía de uso</div>
+    <div class="steps">
+      <div class="step-n act" id="sn1">1</div><div class="step-ln" id="sl1"></div>
+      <div class="step-n" id="sn2">2</div><div class="step-ln" id="sl2"></div>
+      <div class="step-n" id="sn3">3</div>
+    </div>
+    <div class="hint" id="hint"><b>Paso 1:</b> Haz clic en un evento del mapa o de la lista izquierda.</div>
+  </div>
+  <div class="rs">
+    <div class="slabel"><span class="sl-dot"></span>Evento seleccionado</div>
+    <div class="edb" id="edb"><div class="edb-empty">Ningún evento seleccionado.<br>Explora el mapa para empezar.</div></div>
+  </div>
+  <div class="rs">
+    <div class="slabel"><span class="sl-dot"></span>Impacto sísmico causal</div>
+    <div class="shock-wrap">
+      <canvas id="seismo"></canvas>
+      <span class="shock-lbl">MAGNITUD</span>
+      <span class="shock-val" id="sval">—</span>
+      <div class="shock-idle-msg" id="sidle">Activa una modificación</div>
+    </div>
+  </div>
+  <div class="rs">
+    <div class="slabel"><span class="sl-dot"></span>Impactos por dimensión</div>
+    <div class="cert-legend">
+      <div class="cl-item"><span class="cdot cdot-f"></span>dato</div>
+      <div class="cl-item"><span class="cdot cdot-i"></span>inferencia</div>
+      <div class="cl-item"><span class="cdot cdot-s"></span>suposición</div>
+      <div class="imp-hint" style="margin-left:auto">▸ clic para leer análisis</div>
+    </div>
+    <div id="ledger"><div class="imp-empty">Los impactos aparecen al activar una modificación</div></div>
+  </div>
+  <div class="rs">
+    <div class="slabel"><span class="sl-dot"></span>Fragility Score</div>
+    <div id="frag-box"><div class="frag-empty">Activa una modificación para ver el índice de fragilidad</div></div>
+  </div>
+  <div class="rs">
+    <div class="slabel"><span class="sl-dot"></span>Motor de modificaciones</div>
+    <div id="mod-box"><div class="mod-empty">Selecciona un evento para activar el motor</div></div>
+  </div>
+</div>
+</div>
+
+<script>
+var CC={pol:'#4080e0',tech:'#20c0a0',eco:'#f0a020',rel:'#9060d0',conf:'#e05040'};
+var CN={pol:'Política',tech:'Tecnología',eco:'Economía',rel:'Cultura',conf:'Conflicto'};
+
+// ── EVENTS WITH SPECIFIC ANALYSIS PER MOD×DIM ──
+var EVENTS=[
+{id:'rome',name:'Caída de Roma',year:476,cat:'pol',tag:'El Imperio de Occidente se fragmenta',
+ desc:'En el año 476, el último emperador romano de Occidente es depuesto. Siglos de autoridad imperial colapsan. La Iglesia Católica hereda el vacío de poder y domina Europa durante los siguientes mil años.',
+ impacts:{pol:85,tech:-40,eco:-60,rel:75,conf:70},
+ certs:{pol:'fact',tech:'fact',eco:'fact',rel:'fact',conf:'fact'},
+ cons:['plague','gutenberg'],
+ frag:35,assum:['El Islam habría surgido igualmente sin la fragmentación mediterránea','La demografía romana no habría colapsado por causas internas independientes del invasor'],
+ mods:{
+  invert:{
+   summary:'Roma no cae. El Mediterráneo tiene un poder central que equilibra al Islam emergente y frena la atomización feudal. Europa entra en la Edad Media como civilización unificada, no como mosaico de reinos.',
+   dims:{pol:'El Senado y el aparato imperial sobreviven. No hay Sacro Imperio ni papado temporal: la Iglesia queda como institución espiritual, no política. Los reinos germánicos nunca adquieren soberanía plena.',tech:'La continuidad institucional romana preserva la ingeniería hidráulica, la metalurgia y la agricultura intensiva. Sin el "paréntesis oscuro", la acumulación técnica podría haber producido una proto-industrialización hacia el siglo IX.',eco:'Las rutas comerciales mediterráneas permanecen intactas. Sin feudalismo, no hay economía de subsistencia: el intercambio monetario continúa y el capitalismo comercial emerge cuatro siglos antes.',rel:'El cristianismo se desarrolla como religión tolerada dentro de un Estado laico, no como poder político dominante. El Islam no encuentra el vacío fragmentado que facilitó su expansión en el Mediterráneo occidental.',conf:'Sin los "pueblos bárbaros" como actores estatales, las invasiones vikingas y magiares del siglo IX no tienen territorios débiles que atacar. Europa experimenta menos conflictos internos durante 500 años.'}
+  },
+  remove:{
+   summary:'Sin Roma como referente, Europa no tiene modelo de Estado centralizado. El vacío político es total: no hay Iglesia que herede su autoridad, porque Roma nunca fue lo suficientemente poderosa como para que el cristianismo se convirtiera en su religión oficial.',
+   dims:{pol:'Europa nunca conoce el concepto de Estado imperial. Los reinos germánicos conviven sin un marco jurídico heredado. El derecho romano no existe: el feudalismo es aún más fragmentado y arbitrario.',tech:'Sin la red de escuelas romanas ni los monasterios que copiaron textos clásicos, gran parte del conocimiento griego —Arquímedes, Euclides, Galeno— se pierde. La tecnología medieval parte de cero.',eco:'Sin las rutas romanas ni la moneda unificada, el comercio de larga distancia desaparece por siglos. Europa queda en un estado de economías tribales hasta bien entrado el primer milenio.',rel:'Sin el Imperio Romano como vehículo, el cristianismo permanece como secta minoritaria en Oriente. El paganismo germánico y el zoroastrismo persa compiten en Europa sin un dominante claro.',conf:'Sin el "enemigo común" que Roma representó, las tribus germánicas se fragmentan en guerras permanentes entre sí. El mapa de Europa es un tablero de conflictos perpetuos durante siglos.'}
+  },
+  accelerate:{
+   summary:'El colapso ocurre en el 376 d.C., durante la gran presión de los Hunos. Los Padres de la Iglesia —Agustín, Jerónimo, Ambrosio— aún no han sistematizado la teología cristiana. El conocimiento clásico no tiene quién lo preserve.',
+   dims:{pol:'El colapso anticipado impide la consolidación jurídica del Imperio Cristiano de Teodosio. El canon legal romano —base del derecho europeo moderno— no se codifica. Cada reino inventa sus propias normas.',tech:'Los scriptorium monásticos que preservaron a Platón, Aristóteles y Virgilio no existen todavía. El conocimiento clásico se pierde en su mayor parte. La recuperación intelectual del Renacimiento no tiene fuentes a las que volver.',eco:'La fragmentación económica llega un siglo antes, cuando el comercio mediterráneo aún era vital. El impacto sobre las ciudades costeras —Cartago, Alejandría, Marsella— es devastador y permanente.',rel:'Sin Agustín ni el Concilio de Nicea plenamente establecido, el cristianismo se fragmenta en docenas de sectas sin autoridad central. No hay una Iglesia Católica unificada que llene el vacío político.',conf:'La presión huna es más intensa y sostenida. Sin el Imperio como dique, la migración de pueblos es caótica: Europa experimenta dos siglos adicionales de violencia migratoria sin estructura estatal que la absorba.'}
+  }
+ }
+},
+{id:'plague',name:'Peste Negra',year:1347,cat:'eco',tag:'Entre el 30 y el 60 % de Europa, eliminado',
+ desc:'La Yersinia pestis mata entre el 30 y el 60 % de la población europea en menos de cinco años. El feudalismo colapsa: sin siervos suficientes, los sobrevivientes negocian salarios. El Renacimiento emerge, en parte, de este trauma.',
+ impacts:{pol:50,tech:20,eco:-80,rel:-60,conf:30},
+ certs:{pol:'fact',tech:'inference',eco:'fact',rel:'fact',conf:'inference'},
+ cons:['gutenberg','french_rev'],
+ frag:20,assum:['El Renacimiento dependía del trauma demográfico específico de la Peste, no de otras dinámicas culturales italianas'],
+ mods:{
+  invert:{
+   summary:'La Peste no mata sino que se detiene milagrosamente en las costas —quizás una cepa menos letal. La población no colapsa. El feudalismo sobrevive sin la presión laboral que lo destruyó. Europa entra al siglo XV sin el sacudón que redistribuyó la riqueza.',
+   dims:{pol:'Los señores feudales mantienen el control sobre una mano de obra abundante. No hay presión para reconocer derechos campesinos. La consolidación de los estados nacionales —que se apoyó en el debilitamiento feudal— llega con un siglo de retraso.',tech:'Sin la escasez de trabajadores, no hay incentivo para mecanizar. Los molinos de viento, la imprenta y los primeros dispositivos mecánicos pierden urgencia económica. La Revolución Industrial llega hacia 1860, no 1760.',eco:'La economía sigue basada en renta feudal, no en salarios. El capitalismo comercial de las ciudades italianas y flamencas se desarrolla más lentamente, sin la masa de trabajadores libres que lo alimentó.',rel:'La Iglesia no pierde credibilidad por su incapacidad ante la Peste. El movimiento de flagelantes, el cuestionamiento de la autoridad clerical, el "¿por qué Dios permite esto?" —todo eso no ocurre. La Reforma Protestante llega más tarde y sin el mismo combustible emocional.',conf:'Sin el caos de la Peste, los conflictos territoriales europeos se dirimen de manera más ordenada. La Guerra de los Cien Años entre Francia e Inglaterra toma otra forma, posiblemente más favorable a los ingleses con una Francia feudalmente más estable.'}
+  },
+  remove:{
+   summary:'Europa del siglo XIV nunca conoce la Peste. La población sigue creciendo hasta rozar los límites de la capacidad agrícola medieval. El hambre, no la enfermedad, se convierte en el gran regulador. La historia toma un camino más lento y menos dramático.',
+   dims:{pol:'Sin el colapso demográfico, los reinos medievales mantienen su estructura. Los parlamentos y asambleas estamentales que emergieron de la crisis no tienen la misma urgencia. La representación política tarda más en consolidarse.',tech:'La alta densidad de población crea demanda urbana, pero sin la escasez de mano de obra no hay presión para automatizar. El resultado probable es una urbanización temprana sin industrialización: ciudades grandes y pobres, no ciudades productivas.',eco:'La economía campesina sigue siendo de subsistencia. El mercado de trabajo asalariado no emerge. Sin esta base, el capitalismo comercial florece solo en las ciudades costeras, sin penetrar el campo europeo.',rel:'La Iglesia mantiene su autoridad moral intacta. Sin el trauma existencial de la Peste —"¿por qué mueren también los buenos?"—, el cuestionamiento teológico que alimentó a Wyclif, Hus y Lutero no tiene la misma urgencia emocional.',conf:'Sin los movimientos sociales post-Peste (jacqueries, levantamientos campesinos), la tensión entre nobles y siervos se acumula durante más tiempo. Cuando estalla, posiblemente lo hace con mayor violencia a finales del siglo XV.'}
+  },
+  accelerate:{
+   summary:'La Peste llega en 1297, cincuenta años antes. El feudalismo colapsa cuando los estados nacionales aún no existen para reemplazarlo. El vacío de poder es total: ni Francia ni Inglaterra tienen las instituciones para absorber el shock.',
+   dims:{pol:'Los reinos europeos carecen de la estructura administrativa que en 1347 permitió cierta respuesta institucional. El resultado es anarquía política: señores feudales débiles, Iglesia desbordada, y bandas armadas controlando territorios.',tech:'El colapso llega antes de que las universidades medievales hayan consolidado la transmisión del conocimiento griego. Gran parte de la recuperación filosófica y científica del siglo XIII —Tomás de Aquino, Alberto Magno— se interrumpe.',eco:'El golpe económico llega cuando el comercio mediterráneo todavía es el eje de la economía europea. Las ciudades costeras —Venecia, Génova, Barcelona— sufren el colapso antes de haber acumulado el capital que les permitió sobrevivir en la historia real.',rel:'Sin Tomás de Aquino ni la escolástica plenamente desarrollada, el cristianismo carece del marco teológico que luego lo hizo reformable pero también resistente. La Iglesia se fragmenta antes de que la Reforma tenga sentido como movimiento.',conf:'El caos político abre las puertas a las invasiones otomanas con un siglo de anticipación. Sin las cruzadas ya consolidadas como proyecto europeo, la resistencia cristiana al avance turco es desorganizada y probablemente fallida.'}
+  }
+ }
+},
+{id:'gutenberg',name:'Imprenta de Gutenberg',year:1440,cat:'tech',tag:'El monopolio del conocimiento se rompe',
+ desc:'Gutenberg perfecciona los tipos móviles de metal. En veinte años hay más libros en Europa que en los mil años anteriores. El monopolio clerical sobre la escritura colapsa. Sin imprenta no hay Reforma masiva, no hay ciencia publicable, no hay opinión pública moderna.',
+ impacts:{pol:65,tech:90,eco:55,rel:-70,conf:40},
+ certs:{pol:'inference',tech:'fact',eco:'inference',rel:'fact',conf:'inference'},
+ cons:['french_rev','industry'],
+ frag:40,assum:['La tecnología de impresión china no habría llegado a Europa por otras rutas antes','La Reforma dependía exclusivamente de la distribución masiva de textos'],
+ mods:{
+  invert:{
+   summary:'Gutenberg fracasa: la inversión no funciona, los tipos se deforman, el proyecto no escala. El conocimiento sigue siendo un bien escaso controlado por monasterios y universidades. Europa del siglo XV sigue siendo un continente de manuscritos.',
+   dims:{pol:'Sin panfletos ni biblias impresas, Lutero no puede masificar su mensaje. La Reforma no ocurre como movimiento popular. Los reyes siguen dependiendo de la Iglesia para legitimar su autoridad. El absolutismo monárquico no tiene contrapeso ideológico popular.',tech:'Sin imprenta no hay difusión rápida de descubrimientos. Copérnico publica en 1543 —en un mundo sin imprenta, su obra llega a docenas de lectores, no a miles. La revolución científica se retrasa al menos un siglo.',eco:'El conocimiento técnico —sobre agricultura, metalurgia, navegación— sigue transmitiéndose de maestro a aprendiz. Sin manuales impresos, la difusión es lenta, local, y se pierde con cada generación.',rel:'La Iglesia Católica mantiene el monopolio interpretativo de la Biblia. Sin lectores independientes, no hay herejía masiva. El protestantismo surge como movimiento de élite académica, no como fenómeno de masas.',conf:'Sin la guerra de panfletos que precedió la Guerra de los Treinta Años, los conflictos religiosos del siglo XVI toman la forma de disputas teológicas entre cúpulas, no de guerras civiles populares.'}
+  },
+  remove:{
+   summary:'La imprenta como tecnología no existe en ninguna forma en Europa. China tiene imprenta desde el siglo XI, pero el conocimiento tipográfico no cruza el mundo islámico que actúa como intermediario. Europa produce conocimiento a mano hasta el siglo XVIII.',
+   dims:{pol:'La democracia moderna requiere ciudadanos informados. Sin imprenta, la Ilustración del siglo XVIII no puede construir una esfera pública. Los filósofos ilustrados escriben para aristócratas, no para burguesías lectoras. La Revolución Francesa toma otra forma.',tech:'Sin la acumulación de conocimiento técnico impreso, cada generación redescubre lo que la anterior encontró. La ciencia se desarrolla de forma discontinua, dependiente de la memoria de individuos, no de bibliotecas accesibles.',eco:'El capitalismo requiere contratos, registros contables, correspondencia comercial a distancia. Sin imprenta, la escala del comercio queda limitada a lo que puede manejarse con escribanos. Las grandes compañías comerciales del siglo XVII no existen tal como las conocemos.',rel:'Sin Biblias impresas, la relación del creyente con el texto sagrado es siempre mediada por el clero. El protestantismo —que descansa en la lectura personal de las Escrituras— es impensable. Europa permanece católica hasta el siglo XX.',conf:'Sin la cultura de panfletos y propaganda impresa, las guerras del siglo XVI y XVII no tienen la dimensión ideológica que las hizo tan totales. Los conflictos son más dinásticos, menos religiosos y de masas.'}
+  },
+  accelerate:{
+   summary:'La imprenta llega en 1390, cincuenta años antes, en vida de los grandes escolásticos. Jan Hus —quemado en 1415— tiene acceso a ella. La Reforma llega un siglo antes, cuando la Iglesia no ha tenido tiempo de preparar una respuesta institucional.',
+   dims:{pol:'La crisis de la Iglesia llega cuando los estados nacionales son aún más débiles. Sin reyes que controlen la Reforma (como Enrique VIII en Inglaterra), los movimientos religiosos disidentes tienen más libertad y más radicalismo. Europa se fragmenta religiosa y políticamente en el siglo XIV.',tech:'Cincuenta años adicionales de difusión de conocimiento técnico aceleran la acumulación. La revolución científica puede darse hacia 1500 en lugar de 1600. Galileo, Kepler y Newton encuentran un mundo intelectual más preparado.',eco:'El capitalismo comercial tiene medio siglo adicional para madurar antes del encuentro con América en 1492. Las compañías comerciales italianas y flamencas son más sofisticadas al llegar a los mercados americanos.',rel:'La Reforma llega a Jan Hus y a Wyclif en vida. El Concilio de Constanza —que quemó a Hus— habría ocurrido en un contexto de miles de panfletos circulando. El resultado: o la Iglesia cambia radicalmente antes, o estalla una guerra religiosa en el siglo XIV.',conf:'Las guerras de religión llegan un siglo antes. La Guerra de los Treinta Años (1618–1648 en la historia real) podría haberse dado en la primera mitad del siglo XV, con consecuencias sobre el mapa político de una Europa todavía más fragmentada.'}
+  }
+ }
+},
+{id:'americas',name:'Conquista de América',year:1492,cat:'pol',tag:'Dos mundos colisionan',
+ desc:'Colón llega a las Américas. Las epidemias europeas eliminan hasta el 90 % de la población indígena. El flujo de plata genera la "revolución de precios" en Europa y abre el capitalismo global.',
+ impacts:{pol:80,tech:30,eco:90,rel:60,conf:85},
+ certs:{pol:'fact',tech:'inference',eco:'fact',rel:'fact',conf:'fact'},
+ cons:['french_rev','ww1'],
+ frag:45,assum:['Sin epidemias, los imperios americanos habrían resistido militarmente','El desarrollo americano independiente habría alcanzado nivel comparable al europeo'],
+ mods:{
+  invert:{
+   summary:'Los imperios Azteca e Inca resisten la conquista. Las epidemias europeas se frenan en las costas. Cortés y Pizarro son derrotados. Europa no recibe la plata americana que detonó su capitalismo. Las Américas se desarrollan de manera autónoma.',
+   dims:{pol:'Sin la plata americana, España no financia el proyecto imperial de Carlos V. El Sacro Imperio Romano Germánico se debilita antes. Francia e Inglaterra no compiten por territorios americanos —compiten por Europa. El mapa político europeo del siglo XVI es más equilibrado.',tech:'Sin el impulso económico americano, la Revolución Científica del siglo XVII tiene menos financiación privada. Los instrumentos náuticos y cartográficos que impulsó la conquista no se desarrollan al mismo ritmo.',eco:'La "revolución de precios" europea —la inflación masiva causada por la plata americana— no ocurre. Las estructuras de precios feudales se mantienen por más tiempo. El capitalismo comercial se desarrolla de forma más lenta y menos disruptiva.',rel:'Sin la evangelización masiva en América, la Iglesia Católica no tiene el proyecto misionero que renovó su energía institucional en el siglo XVI. La Reforma Protestante quizás gana más terreno en una Iglesia sin ese impulso renovador.',conf:'Las guerras europeas del siglo XVI —las Guerras de Italia, las guerras de religión— se pelean sin el financiamiento americano. La escala y la duración de los conflictos son menores. Menos mercenarios, menos artillería, menos guerra total.'}
+  },
+  remove:{
+   summary:'Europa nunca llega a América de forma permanente. Los viajes de exploración se detienen en las costas africanas. Las Américas se desarrollan en aislamiento durante siglos adicionales. Europa se expande hacia Asia, no hacia el oeste.',
+   dims:{pol:'Sin colonias americanas, las potencias europeas compiten exclusivamente por rutas asiáticas. Portugal y España son rivales menores frente a un Imperio Otomano más fuerte. El mapa político europeo es menos dinámico y más estático.',tech:'Sin la navegación trasatlántica como proyecto, los avances en cartografía, construcción naval y astronomía práctica son más lentos. La brújula y el astrolabio se perfeccionan, pero sin la urgencia de cruzar océanos.',eco:'Sin plata americana, el mercantilismo europeo busca otras fuentes. El comercio con Asia, ya activo, se intensifica. Venecia y los estados italianos mantienen su hegemonía comercial por más tiempo, frenando el ascenso de las potencias atlánticas.',rel:'Sin América como campo de misión, el debate sobre la "naturaleza del indio" —¿tiene alma? ¿puede ser esclavizado?— no ocurre. La teología moral católica no desarrolla los principios de justicia universal que surgieron de ese debate (Las Casas, Vitoria).',conf:'Sin las guerras coloniales americanas —que formaron ejércitos profesionales y generaron experiencia en guerra asimétrica—, los ejércitos europeos se desarrollan de manera diferente. Las guerras del siglo XVII tienen otra forma técnica.'}
+  },
+  accelerate:{
+   summary:'El contacto ocurre en 1440, con Portugal como protagonista —no Castilla. El enfoque lusitano es más comercial que extractivo, similar a su modelo en África y Asia. El resultado es colonización parcial, no conquista total.',
+   dims:{pol:'Portugal, no España, se convierte en la primera potencia imperial. Isabel y Fernando de España nunca financian a Colón —España sigue siendo un proyecto reconquistador interno. El eje atlántico del siglo XVI es Lisboa, no Madrid ni Sevilla.',tech:'Con cincuenta años adicionales de contacto, los intercambios biológicos —patatas, maíz, tomate— llegan a Europa antes. La "revolución agrícola" que alimentó la Revolución Industrial ocurre en el siglo XVI, no en el XVII.',eco:'La plata americana llega a Europa cincuenta años antes, cuando las estructuras medievales son aún más rígidas. La inflación destruye el feudalismo de precios fijos antes de que el capitalismo comercial tenga la infraestructura para absorberla. El resultado es una crisis económica más profunda.',rel:'La evangelización portuguesa es más sincretista —como en Brasil y en sus colonias africanas y asiáticas. El resultado es un catolicismo americano más híbrido, y una Iglesia más flexible ante la diversidad cultural.',conf:'Con cincuenta años adicionales de presencia europea, las epidemias ya han reducido significativamente la población indígena antes de que lleguen los grandes conquistadores. La resistencia organizada es menor. Las guerras coloniales son menos largas pero igualmente destructivas.'}
+  }
+ }
+},
+{id:'french_rev',name:'Revolución Francesa',year:1789,cat:'pol',tag:'El Antiguo Régimen cae',
+ desc:'El Tercer Estado proclama la soberanía popular. Luis XVI es ejecutado. El terror produce a Napoleón. De aquí emergen el nacionalismo moderno, el Estado laico y los derechos del ciudadano.',
+ impacts:{pol:95,tech:30,eco:60,rel:-80,conf:90},
+ certs:{pol:'fact',tech:'inference',eco:'inference',rel:'fact',conf:'fact'},
+ cons:['industry','ww1'],
+ frag:55,assum:['Napoleón fue posible únicamente por la anarquía revolucionaria','Las reformas borbónicas habrían fracasado inevitablemente'],
+ mods:{
+  invert:{
+   summary:'La Revolución fracasa: la Guardia Nacional aplasta a los insurrectos en 1789, Luis XVI acepta una constitución moderada al estilo inglés. Francia entra en el siglo XIX como monarquía constitucional. No hay terror, no hay Napoleón.',
+   dims:{pol:'Sin Napoleón, el mapa europeo del siglo XIX no se redibuja con guerras. Los imperios Habsburgo y Otomano sobreviven más robustos. El nacionalismo emerge como ideología, pero sin un proyecto militar que lo exporte por la fuerza a toda Europa.',tech:'Sin las guerras napoleónicas que aceleraron la industria bélica, la Revolución Industrial no recibe el impulso militar que la empujó. La industrialización llega a Francia con veinticinco años de retraso.',eco:'Sin el bloqueo continental napoleónico —que paradójicamente impulsó la industria inglesa—, Gran Bretaña compite más duramente con una Francia manufacturera. El capitalismo industrial se desarrolla de forma más equilibrada entre las potencias.',rel:'La Iglesia Católica no sufre la persecución revolucionaria. No hay desamortización de tierras eclesiásticas. La Iglesia mantiene su poder económico y su influencia política en toda Europa hasta bien entrado el siglo XX.',conf:'Sin las guerras napoleónicas (3,5–6 millones de muertos), Europa experimenta una Pax Europea más temprana. Los conflictos del siglo XIX son más locales y menos totales. El sistema de Metternich tiene mejor base para sostenerse.'}
+  },
+  remove:{
+   summary:'La Ilustración nunca encuentra su expresión política. Las ideas de Voltaire, Rousseau y Montesquieu quedan en los salones de la aristocracia. La soberanía popular como principio político no se materializa en ningún Estado poderoso.',
+   dims:{pol:'El absolutismo ilustrado —reformas desde arriba sin participación popular— se convierte en el modelo político dominante. La democracia representativa tarda un siglo más en emerger. El sufragio universal masculino no llega hasta bien entrado el siglo XX.',tech:'Sin el proyecto napoleónico de racionalizar el Estado —sistemas métricos, códigos legales, infraestructura—, la modernización administrativa de Europa es más lenta. La burocracia eficiente que necesitó la industrialización tarda en construirse.',eco:'Sin la Revolución, las estructuras feudales de propiedad de la tierra persisten en Francia. La burguesía comercial no adquiere poder político. El capitalismo industrial tiene una base social más estrecha y más resistencia aristocrática.',rel:'La Iglesia conserva el control de la educación y del registro civil en toda Europa Continental. La separación entre Iglesia y Estado —uno de los legados más duraderos de la Revolución— no ocurre hasta el siglo XX como mínimo.',conf:'Sin el modelo de "nación en armas" que la Revolución creó, los ejércitos europeos del siglo XIX siguen siendo profesionales y reducidos. Las guerras son conflictos de élites, no de pueblos. La violencia política es menor, pero la opresión estructural se mantiene más tiempo.'}
+  },
+  accelerate:{
+   summary:'La Revolución estalla en 1769, sin la deuda de guerra americana como detonador ni las cosechas fallidas de 1788. El movimiento tiene menos urgencia material y más base ideológica pura. Es más ilustrado y menos hambriento —posiblemente más moderado.',
+   dims:{pol:'Una Revolución de 1769 no tiene el detonador económico de la crisis del pan. La burguesía ilustrada domina desde el inicio, sin que los sans-culottes tomen las calles. El resultado: constitución moderada más temprana, sin el Comité de Salvación Pública ni el Terror.',tech:'Sin Napoleón —que no nace políticamente de esta Revolución más temprana y moderada—, no hay las guerras que aceleraron la industria bélica europea. Pero sí hay una administración racional más temprana: el sistema métrico decimal llega a Europa en 1775.',eco:'La reforma agraria llega veinte años antes. Los campesinos franceses se convierten en propietarios más temprano. Esto crea una clase media rural más sólida, que alimenta el mercado interno industrial antes que en la historia real.',rel:'La desestablecimiento de la Iglesia ocurre de forma más gradual y menos traumática. Sin el Reinado del Terror y su culto a la Razón, la secularización es más duradera y menos reactiva. El anticlericalismo del siglo XIX es más tranquilo.',conf:'Sin el Terror ni las guerras napoleónicas, la Revolución de 1769 exporta sus ideas de forma más suave. Las monarquías europeas se reforman voluntariamente —como hizo Prusia bajo Federico el Grande— en lugar de ser derrocadas por la fuerza.'}
+  }
+ }
+},
+{id:'industry',name:'Revolución Industrial',year:1760,cat:'tech',tag:'El carbón y el vapor transforman el mundo',
+ desc:'Las industrias textiles de Lancashire y la máquina de vapor de Watt inauguran la era industrial. La productividad humana se multiplica por diez en cien años. Urbanización masiva, proletariado y capitalismo financiero nacen aquí.',
+ impacts:{pol:60,tech:100,eco:95,rel:-30,conf:50},
+ certs:{pol:'inference',tech:'fact',eco:'fact',rel:'inference',conf:'inference'},
+ cons:['ww1','atomic'],
+ frag:60,assum:['El carbón inglés era condición necesaria e insustituible','La cultura protestante inglesa era un prerequisito único para el capitalismo industrial'],
+ mods:{
+  invert:{
+   summary:'La industria de vapor no despega. Los intentos de Watt no escalan. La economía inglesa del siglo XVIII permanece artesanal y agraria. La brecha de poder entre Europa y Asia no se abre. El siglo XIX es un siglo de imperios agrarios, no industriales.',
+   dims:{pol:'Sin el poder industrial, los imperios europeos no tienen la ventaja militar que les permitió colonizar África y Asia en el siglo XIX. La "scramble for Africa" de 1884 no ocurre. El mapa político del mundo en 1900 se parece más al de 1700.',tech:'Sin la máquina de vapor como paradigma, la tecnología sigue siendo mecánica y artesanal. Los ferrocarriles no existen. Las comunicaciones son lentas. La guerra es todavía de infantería y caballería. La revolución eléctrica de Edison y Tesla llega —si llega— en el siglo XX.',eco:'El comercio global existe, pero a escala preindustrial. El capitalismo sigue siendo comercial, no productivo. Las fortunas se hacen en el comercio, no en la manufactura. La clase media industrial —el principal motor del siglo XX— no emerge.',rel:'Sin la urbanización industrial, las iglesias protestantes no enfrentan el desafío del obrero industrial. El marxismo —que es una respuesta a la industrialización— no existe. Las tensiones sociales del siglo XIX se expresan en otras formas.',conf:'Sin el poder industrial que respaldó el militarismo europeo del siglo XIX, las guerras son más limitadas. La Primera Guerra Mundial —que necesitó trenes, ametralladoras, gas y producción en masa— no puede ocurrir de la misma forma.'}
+  },
+  remove:{
+   summary:'La industrialización como fenómeno no ocurre en ningún lugar en el siglo XVIII. La transición energética del músculo al vapor se retrasa indefinidamente. El mundo de 1900 es un mundo de economías agrarias más o menos sofisticadas.',
+   dims:{pol:'Sin la clase obrera industrial, no hay movimiento sindical, no hay socialismo, no hay comunismo. La política del siglo XIX y XX es una competencia entre aristócratas y burgueses comerciales. Marx no tiene nada sobre qué escribir.',tech:'Sin la máquina de vapor, la electricidad sigue siendo un experimento de laboratorio. Sin ferrocarriles, no hay redes de telecomunicación que los siguieron. El mundo de 1900 comunica por correo a caballo.',eco:'El capitalismo comercial florece, pero sin escala industrial. Las diferencias de riqueza entre países dependen de la agricultura, no de la manufactura. China, con su enorme producción agraria, es probablemente la mayor economía del mundo en 1900.',rel:'Sin las disrupciones sociales de la industrialización, las instituciones religiosas tradicionales mantienen su papel de cohesión social. El secularismo como fenómeno de masas no emerge. El siglo XX es significativamente más religioso.',conf:'Sin industria armamentística, las guerras del siglo XIX y XX son más parecidas a las napoleónicas: destructivas, pero no totales. El siglo XX no tiene guerras mundiales tal como las conocemos.'}
+  },
+  accelerate:{
+   summary:'La industrialización ocurre en 1710, cincuenta años antes, y choca frontalmente con el Antiguo Régimen intacto. Los reyes absolutos —Luis XIV muere en 1715— ven emerger una clase manufacturera que no saben cómo gobernar. Las tensiones sociales son más violentas.',
+   dims:{pol:'La clase industrial emerge antes de que existan los marcos legales para gestionarla. Sin el liberalismo político del siglo XIX, los empresarios se alían con monarcas absolutos para suprimir sindicatos. El resultado: industrialización sin derechos laborales hasta bien entrado el siglo XIX.',tech:'Cincuenta años adicionales de acumulación tecnológica significan que la revolución eléctrica de Edison llega en 1830, no en 1880. El telégrafo, el teléfono y la radio existen antes de las guerras napoleónicas. Napoleón comanda ejércitos con comunicación instantánea.',eco:'El capitalismo industrial choca con el mercantilismo de los estados absolutistas. Las guerras por aranceles y mercados son más frecuentes y más tempranas. La economía global se integra antes, pero también se fragmenta antes en bloques proteccionistas.',rel:'La Iglesia enfrenta el desafío de la industrialización cuando aún tiene poder político pleno. El resultado: o la Iglesia se adapta antes (anticipa la doctrina social de finales del XIX), o entra en conflicto más violento con el mundo industrial. Ninguna opción es tranquila.',conf:'Con comunicación instantánea por telégrafo y ferrocarriles, las guerras napoleónicas habrían tenido una escala y velocidad sin precedentes. La guerra de 1812 en Rusia habría sido diferente si Napoleón hubiera podido comunicarse con París en tiempo real.'}
+  }
+ }
+},
+{id:'ww1',name:'Primera Guerra Mundial',year:1914,cat:'conf',tag:'El sistema de alianzas colapsa',
+ desc:'El asesinato de Franz Ferdinand activa una cadena de alianzas. Veinte millones de muertos. Los imperios colapsan. La Revolución Rusa emerge del caos. Sin la Primera Guerra Mundial, el siglo XX es irreconocible.',
+ impacts:{pol:-90,tech:40,eco:-70,rel:-40,conf:100},
+ certs:{pol:'fact',tech:'fact',eco:'fact',rel:'fact',conf:'fact'},
+ cons:['penicillin','atomic','ussr'],
+ frag:65,assum:['Sin el asesinato de Franz Ferdinand, ningún otro evento habría activado el sistema de alianzas','La trayectoria de Hitler fue resultado exclusivo del trauma de la derrota alemana'],
+ mods:{
+  invert:{
+   summary:'La guerra termina en dos semanas: Alemania aplasta a Francia, como esperaba el Plan Schlieffen. Austria-Hungría aplasta a Serbia. Rusia se retira antes de movilizarse del todo. Una paz humillante para Francia y Rusia, pero no una guerra total.',
+   dims:{pol:'Alemania domina Europa continental. El Kaiser Guillermo II establece una hegemonía alemana similar a la que Napoleón tuvo brevemente. Francia pierde Alsacia-Lorena y más. Pero sin cuatro años de guerra de trincheras, los imperios sobreviven. No hay Revolución Rusa.',tech:'La guerra corta acelera la aviación y los vehículos de motor, pero sin cuatro años de financiamiento masivo. El radar, los antibióticos y la computación —todos productos indirectos de la Segunda Guerra— no reciben ese impulso. La tecnología del siglo XX se retrasa.',eco:'Sin la destrucción de cuatro años, la economía europea queda intacta. Alemania, como potencia hegemónica, industrializa Europa Central. El modelo económico alemán —capitalismo de Estado industrial— domina el continente. No hay depresión de 1929 tal como la conocemos.',rel:'Sin el trauma de cuatro años de trincheras, la fe religiosa no sufre el mismo golpe existencial. El movimiento "Dios ha muerto" de la filosofía europea de los años 20 no tiene el mismo combustible emocional.',conf:'Sin una derrota alemana humillante, no hay Tratado de Versalles, no hay "puñalada en la espalda", no hay Hitler. El nacionalismo alemán existe, pero no tiene el resentimiento que lo llevó al nazismo. La Segunda Guerra Mundial, tal como la conocemos, no ocurre.'}
+  },
+  remove:{
+   summary:'El verano de 1914 pasa sin guerra. El asesinato de Franz Ferdinand se gestiona diplomáticamente. Los imperios sobreviven. Lenin muere en el exilio. Hitler sigue siendo un pintor mediocre en Viena. El siglo XX es radicalmente diferente.',
+   dims:{pol:'Sin la Primera Guerra Mundial: los cuatro grandes imperios (alemán, austro-húngaro, otomano y ruso) sobreviven en alguna forma. El mapa de Europa en 1950 tiene fronteras completamente distintas. No hay estados nacionales en Europa Central y Oriental como los conocemos.',tech:'Sin el impulso bélico, la aviación militar no se desarrolla en los años 10. Pero sin la guerra, tampoco hay la destrucción que requirió reconstrucción. La tecnología civil —electrodomésticos, automóviles— probablemente se desarrolla más rápido sin la distracción bélica.',eco:'Sin la destrucción de la guerra y sin el Tratado de Versalles, Alemania no sufre la hiperinflación de 1923 ni la depresión de 1929 con la misma intensidad. La economía global del siglo XX es significativamente más estable.',rel:'Sin el trauma colectivo de la guerra —los curas bendiciendo ametralladoras, los jóvenes muriendo en el barro por órdenes de generales alejados del frente—, la crisis de fe del siglo XX es menos profunda. La secularización avanza, pero más gradualmente.',conf:'Sin la Primera Guerra, no hay Segunda Guerra, no hay Holocausto, no hay bomba atómica, no hay Guerra Fría tal como la conocemos. El siglo XX experimenta conflictos coloniales y regionales, pero no guerras totales de escala mundial.'}
+  },
+  accelerate:{
+   summary:'La guerra estalla en 1905, durante la primera crisis marroquí. Alemania y Rusia no han completado sus modernizaciones militares. Francia tiene alianzas diferentes. Japón acaba de derrotar a Rusia y su papel es otro.',
+   dims:{pol:'La guerra de 1905 tiene una correlación de fuerzas distinta: Alemania es más fuerte relativamente, Rusia más débil (recién derrotada por Japón). El resultado probable es una victoria alemana más rápida. Francia pierde. El Imperio Ruso colapsa antes, posiblemente en 1907.',tech:'Sin cuatro años de guerra de trincheras, no hay el impulso masivo al desarrollo de armas químicas, aviación y comunicaciones que caracterizó 1914–1918. La tecnología bélica del siglo XX es menos sofisticada.',eco:'Una guerra más corta en 1905 destruye menos capital. Pero una paz alemana hegemónica redistribuye el comercio europeo hacia el modelo alemán. Gran Bretaña, no derrotada pero sí marginada, pierde su rol de primera potencia industrial antes.',rel:'Sin el trauma de Verdún y el Somme, el golpe a la fe religiosa europea es menor. La generación perdida es más pequeña. El pesimismo existencial de los años 20 —que alimentó tanto al fascismo como al comunismo— tiene menos combustible.',conf:'Una victoria alemana en 1906–1907 reordena el sistema de alianzas. La "guerra revancha" francesa llega en los años 20 o 30, cuando Alemania ya está más consolidada. El resultado: un conflicto posterior más asimétrico y potencialmente más destructivo.'}
+  }
+ }
+},
+{id:'penicillin',name:'Descubrimiento de la penicilina',year:1928,cat:'tech',tag:'El accidente que duplicó la esperanza de vida',
+ desc:'Fleming observa que un hongo destruye bacterias en su cultivo. La penicilina llega a producción masiva en 1943. Las infecciones bacterianas dejan de ser sentencias de muerte. La demografía del siglo XX cambia para siempre.',
+ impacts:{pol:20,tech:85,eco:50,rel:-10,conf:-40},
+ certs:{pol:'inference',tech:'fact',eco:'inference',rel:'inference',conf:'fact'},
+ cons:['internet','covid'],
+ frag:50,assum:['Ningún otro científico habría descubierto los antibióticos en los veinte años siguientes'],
+ mods:{
+  invert:{
+   summary:'Fleming descarta el cultivo contaminado. El hongo muere sin que nadie lo estudie. El descubrimiento ocurre por otra vía —probablemente en los años 40 o 50, a través de la investigación sistemática de Florey y Chain, pero sin el primer paso accidental.',
+   dims:{pol:'La Segunda Guerra Mundial tiene tres veces más muertes por infección que por combate —como en la Primera. Los ejércitos que sobreviven son los que tienen mejores sistemas sanitarios, no los que tienen mejor armamento. El resultado militar de la guerra podría cambiar.',tech:'Sin la penicilina como primer antibiótico, la investigación farmacológica toma otra dirección. Las sulfonamidas —descubiertas en los años 30— se convierten en el foco principal. Los antibióticos de amplio espectro llegan en los años 60, no en los 40.',eco:'La explosión demográfica del siglo XX —de 2.500 millones en 1950 a 7.000 millones en 2000— no ocurre con la misma intensidad. Sin antibióticos hasta los 60, la mortalidad infantil sigue siendo alta. El "bono demográfico" que impulsó las economías emergentes llega más tarde.',rel:'Sin la revolución médica de los años 40, la idea de que la ciencia puede resolver todos los problemas humanos —el optimismo positivista del siglo XX— es más débil. El pesimismo existencial de la posguerra tiene más base material.',conf:'En la Segunda Guerra Mundial, sin penicilina, la herida de bala infectada sigue siendo mortal. La proporción de bajas cambia dramáticamente. Normandía —con su enorme número de heridos que necesitaron antibióticos— habría tenido muchas más muertes en los hospitales de campaña.'}
+  },
+  remove:{
+   summary:'Los antibióticos no existen en ninguna forma. Las bacterias son dominantes. La cirugía es primitiva —una operación abdominal es casi siempre mortal por peritonitis. La expectativa de vida en 1950 no supera los 50 años en los países desarrollados.',
+   dims:{pol:'Sin antibióticos, los ejércitos del siglo XX tienen tasas de mortalidad más cercanas a las napoleónicas. Las guerras son más cortas no porque se decidan rápido, sino porque los ejércitos se desgastan más rápido. El imperialismo en zonas tropicales es casi imposible sin protección contra infecciones tropicales.',tech:'La medicina moderna tal como la conocemos no existe. La cirugía cardíaca, los trasplantes, la quimioterapia —todos requieren control de infecciones bacterianas. La tecnología médica del siglo XX retrocede 50 años.',eco:'La productividad económica depende de trabajadores sanos. Sin antibióticos, la ausentismo por enfermedad multiplica su impacto económico. El "milagro económico" de posguerra en Europa y Japón no tiene la fuerza laboral saludable que lo hizo posible.',rel:'La mortalidad constante —incluyendo la muerte de niños pequeños— mantiene una relación más intensa entre la población y lo religioso. La secularización del siglo XX es más lenta. La medicina no desplaza a la religión como fuente de consuelo ante la enfermedad.',conf:'Sin antibióticos, las guerras del siglo XX matan proporcionalmente más por infección que por armamento. La Segunda Guerra Mundial —que en la historia real mató 70–85 millones— podría haber matado 150–200 millones. El trauma colectivo de la posguerra es aún más profundo.'}
+  },
+  accelerate:{
+   summary:'Fleming hace el descubrimiento en 1900, durante la guerra de los Bóers. La penicilina llega a producción masiva en 1915, justo a tiempo para la Primera Guerra Mundial. El conflicto tiene un tercio de las muertes históricas por infección.',
+   dims:{pol:'La Primera Guerra Mundial con antibióticos mata significativamente menos. El resentimiento alemán por la derrota —que Hitler explotó— tiene menos combustible emocional cuando el ejército no sufrió el calvario adicional de las infecciones masivas. Hitler puede seguir siendo un pintor.',tech:'La industria farmacéutica nace en 1910, no en 1940. Veintiocho años adicionales de investigación sobre antibióticos producen fármacos de amplio espectro antes de la Segunda Guerra. La resistencia bacteriana, sin embargo, también emerge antes.',eco:'La explosión demográfica llega antes. Hacia 1950, el mundo tiene 4.000 millones de personas en lugar de 2.500 millones. Esta presión demográfica adicional acelera tanto la industrialización en Asia como el agotamiento de recursos naturales.',rel:'La Primera Guerra Mundial con muchas menos muertes —sin las infecciones que multiplicaron el número de bajas— produce un trauma colectivo menor. La crisis de fe de los años 20 tiene menos base. El siglo XX podría ser más religioso en Europa Occidental.',conf:'La Segunda Guerra Mundial, con antibióticos desde 1915, tiene una proporción de heridos que sobreviven mucho mayor. Los ejércitos son más persistentes. Las guerras duran más porque los combatientes no se diezman por infección. Paradójicamente, los antibióticos pueden alargar los conflictos.'}
+  }
+ }
+},
+{id:'atomic',name:'Bomba atómica',year:1945,cat:'conf',tag:'La destrucción total se vuelve posible',
+ desc:'El Proyecto Manhattan produce Trinity, Hiroshima y Nagasaki. Por primera vez, la humanidad puede autodestruirse. La Guerra Fría y la disuasión nuclear reorganizan el mundo durante 50 años.',
+ impacts:{pol:100,tech:90,eco:40,rel:-20,conf:-60},
+ certs:{pol:'fact',tech:'fact',eco:'inference',rel:'inference',conf:'inference'},
+ cons:['ussr','internet'],
+ frag:70,assum:['Sin la bomba, EEUU y la URSS habrían llegado a conflicto convencional antes de 1965','La disuasión nuclear es el único mecanismo que evitó la Tercera Guerra Mundial'],
+ mods:{
+  invert:{
+   summary:'El Proyecto Manhattan fracasa en producir una bomba funcional antes de 1946. Japón es invadido de forma convencional en noviembre de 1945. La URSS participa en la invasión. La posguerra se reparte de forma diferente —y sin la amenaza nuclear como árbitro.',
+   dims:{pol:'Sin la bomba como argumento definitivo, la conferencia de posguerra es un forcejeo militar entre EEUU y la URSS basado en posiciones terrestres. Japón queda dividido como Alemania, con una zona soviética en el norte. La Guerra Fría tiene otro escenario geográfico.',tech:'Sin la carrera nuclear, el financiamiento masivo en física fundamental cae. El transistor —inventado en 1947, derivado indirectamente de la investigación de materiales durante el proyecto Manhattan— puede retrasarse. La computación moderna llega más tarde.',eco:'Sin la amenaza existencial nuclear, el gasto militar no domina los presupuestos nacionales de la misma forma. Los estados benefactores europeos tienen más recursos para construirse. Paradójicamente, la economía civil del siglo XX puede ser más próspera sin la bomba.',rel:'Sin Hiroshima, el debate sobre la capacidad humana para la destrucción masiva —que marcó profundamente la teología de la segunda mitad del siglo XX— no tiene el mismo punto de inflexión. La ética cristiana y judía de posguerra se desarrolla sin ese hito central.',conf:'Sin disuasión nuclear, la probabilidad de un conflicto convencional entre EEUU y la URSS en los años 50 es alta. Korea (1950) o Berlín (1961) podrían haber escalado a guerra convencional a gran escala. El mundo de 1960 puede ser más destructivo, no menos.'}
+  },
+  remove:{
+   summary:'La física nuclear no se desarrolla de forma aplicada. Einstein nunca escribe su carta a Roosevelt. El uranio sigue siendo un mineral de laboratorio. La energía atómica —civil y militar— no existe. El siglo XX se mueve con carbón y petróleo hasta el final.',
+   dims:{pol:'Sin la bomba como fundamento de la política de poder, la Guerra Fría es una rivalidad ideológica sin la amenaza de destrucción mutua asegurada. Los conflictos por proxy —Vietnam, Angola, Afganistán— escalan con más facilidad hacia confrontaciones directas.',tech:'Sin la física nuclear como paradigma científico dominante, los recursos van a otras áreas. La biología molecular —que recibió menos inversión en el siglo XX— puede acelerar. Pero la computación pierde el impulso de los proyectos de cálculo balístico que la dispararon.',eco:'Sin energía nuclear, el mundo depende del petróleo para todo. La crisis del petróleo de 1973 no es una crisis temporal sino permanente. La geopolítica del Medio Oriente domina todo el siglo XX con aún más intensidad.',rel:'Sin Hiroshima y Nagasaki, la reflexión teológica sobre el mal radical humano —tan central en el pensamiento judío y cristiano de posguerra— no tiene ese hito fundador. El Holocausto sigue siendo el evento definitorio, pero sin la bomba como segunda sombra.',conf:'Sin la disuasión nuclear, los conflictos entre grandes potencias son convencionales. La guerra EEUU-URSS que nunca ocurrió podría haber ocurrido. El siglo XX, sin bomba, es potencialmente más sangriento que el real —que con todas sus guerras tuvo el período más largo sin conflicto entre grandes potencias de la historia moderna.'}
+  },
+  accelerate:{
+   summary:'La bomba está lista en 1943 y se usa contra Alemania. No contra ciudades —contra infraestructura industrial en el Ruhr. El shock detiene la guerra en Europa dos años antes. Pero las implicaciones morales de usar la bomba contra una nación "occidental" son completamente distintas.',
+   dims:{pol:'La URSS, que no ha ocupado Europa del Este, no tiene el argumento de posiciones militares para negociar en Yalta. Europa Occidental queda bajo influencia americana sin contrapeso soviético. El Muro de Berlín nunca se construye. La división de Europa no ocurre.',tech:'Con la bomba usada en 1943, la carrera nuclear soviética comienza antes. La URSS tiene su primera bomba en 1949 (como en la historia real, gracias al espionaje), pero el desarrollo de misiles balísticos intercontinentales llega en 1955, no en 1957.',eco:'Una guerra en Europa terminada en 1943 en lugar de 1945 salva dos años de destrucción industrial. Alemania, no completamente arrasada, puede reconstruirse antes. El Plan Marshall es más pequeño. La prosperidad europea de posguerra llega antes pero con una Alemania relativamente más fuerte.',rel:'Usar la bomba contra Alemania —aunque no contra ciudades civiles— crea un debate moral completamente diferente al de Hiroshima. Los teólogos protestantes alemanes, liderados por Barth y Bonhoeffer (que en este escenario sobrevive), producen una teología de posguerra más compleja.',conf:'Con la guerra terminada en 1943, la URSS no ocupa Berlín ni Europa del Este. El acuerdo de posguerra es más favorable para Occidente. Pero sin la ocupación soviética de Alemania Oriental, la URSS tiene menos buffer de seguridad y su paranoia estratégica aumenta. La tensión de la Guerra Fría puede ser, paradójicamente, más alta.'}
+  }
+ }
+},
+{id:'internet',name:'Internet y la web',year:1991,cat:'tech',tag:'La información se descentraliza',
+ desc:'Tim Berners-Lee publica las especificaciones del World Wide Web. En diez años, 500 millones de usuarios. La economía de la información, las redes sociales y la inteligencia artificial actual son hijos de este protocolo.',
+ impacts:{pol:60,tech:100,eco:90,rel:-20,conf:30},
+ certs:{pol:'inference',tech:'fact',eco:'fact',rel:'inference',conf:'inference'},
+ cons:['ussr','covid'],
+ frag:55,assum:['Sin internet, ninguna otra tecnología habría producido la misma disrupción informacional en el mismo período'],
+ mods:{
+  invert:{
+   summary:'Berners-Lee propone la web, pero CERN la rechaza. La propuesta queda en un cajón. Internet existe como red académica y militar, pero sin el protocolo HTTP/HTML que la hizo accesible al público. La información digital sigue siendo territorio de especialistas.',
+   dims:{pol:'Sin la web comercial, no hay redes sociales ni medios digitales independientes. El control de la información permanece en los medios tradicionales —televisión, prensa, radio. Los movimientos políticos horizontales —la Primavera Árabe, el 15-M, Trump— no tienen el vehículo que los hizo posibles.',tech:'La computación personal existe —el PC de IBM lleva en el mercado desde 1981—, pero sin internet como red, es una herramienta de procesamiento local. La inteligencia artificial no tiene el volumen de datos que necesita para entrenar. El mundo digital de 2024 se parece al de 1995.',eco:'El comercio electrónico no existe. Amazon es una librería con tiendas físicas. Google no existe —la publicidad sigue siendo televisiva y en papel. La economía de plataformas —Uber, Airbnb, Facebook— no emerge. El PIB global en 2024 es significativamente menor.',rel:'Sin internet, la fragmentación religiosa del siglo XXI es menor. Las comunidades religiosas radicales no encuentran el vehículo de reclutamiento global que les dio la red. Pero las religiones establecidas también tienen menos competencia de espiritualidades alternativas.',conf:'Sin redes sociales, la desinformación se propaga más lentamente. Las guerras híbridas —que dependen de la manipulación de la opinión pública digital— no son posibles. Pero los servicios de inteligencia tampoco tienen la capacidad de vigilancia masiva que internet les dio.'}
+  },
+  remove:{
+   summary:'La computación digital existe, pero como herramienta de cálculo y procesamiento local. No hay red global. Cada computadora es una isla. El conocimiento digital no es compartible en tiempo real. El mundo de 2024 tiene el hardware del siglo XXI pero el flujo de información del siglo XIX.',
+   dims:{pol:'La democracia funciona como en los años 80: partidos, sindicatos y medios masivos son los intermediarios obligatorios entre ciudadanos y poder. Los movimientos ciudadanos son más lentos. La transparencia gubernamental es menor. La corrupción es más difícil de documentar y difundir.',tech:'Sin internet, la colaboración científica global es por correo y conferencias. El genoma humano tarda veinte años más en secuenciarse. La inteligencia artificial moderna —que requiere datos masivos— no existe. La computación se usa para calcular, no para comunicar.',eco:'El capitalismo global de 2024 no existe tal como lo conocemos. Las cadenas de suministro globales no pueden coordinarse en tiempo real. La deslocalización industrial tiene límites más claros. Las economías asiáticas —que se integraron al mundo mediante el comercio digital— se desarrollan más lentamente.',rel:'Sin la fragmentación informativa de internet, las religiones establecidas mantienen más autoridad epistemológica. La gente no tiene acceso inmediato a "diez refutaciones del catolicismo" o a comunidades espiritualistas alternativas. La secularización avanza más lentamente.',conf:'Sin ciberseguridad como dominio de conflicto, las guerras del siglo XXI son más convencionales. Pero también: sin la vigilancia masiva que internet permitió, los estados tienen menos capacidad de detección temprana de terrorismo. El balance entre seguridad y privacidad tiene otro punto de equilibrio.'}
+  },
+  accelerate:{
+   summary:'La web comercial abre en 1981, antes del fin de la Guerra Fría. Los ciudadanos soviéticos tienen acceso a información libre desde los años 80. El Imperio Soviético enfrenta el desafío informacional una década antes de que Gorbachev pudiera gestionarlo.',
+   dims:{pol:'La Perestroika llega en un contexto de ciudadanos soviéticos con acceso a internet occidental. La información sobre el nivel de vida en Occidente, los precios de los bienes, la libertad política —todo circula libremente. El colapso soviético puede llegar en 1985–1986, no en 1991.',tech:'Diez años adicionales de desarrollo de internet producen una web mucho más madura en 1991. La burbuja dot-com de 2000 llega en los años 90. Amazon y Google existen desde 1985. La inteligencia artificial recibe el impulso de datos masivos diez años antes.',eco:'El comercio electrónico en los años 80 choca con una infraestructura bancaria y logística que no está preparada. El resultado: una primera ola de internet menos rentable, con más quiebras. Pero hacia 1995, el ecosistema está mucho más maduro que en la historia real.',rel:'La fragmentación religiosa que internet produjo en Occidente llega antes. Los años 80 —una época de revivals religiosos en EEUU— enfrentan simultáneamente la proliferación de comunidades alternativas en línea. La secularización y la polarización religiosa se aceleran una década.',conf:'Con internet desde 1981, los conflictos de los años 80 —Malvinas, Líbano, Grenada, Afganistán soviético— tienen una dimensión de información y contrainformación que no existió. La guerra de las Malvinas con Twitter habría sido políticamente diferente para Thatcher.'}
+  }
+ }
+},
+{id:'ussr',name:'Colapso de la URSS',year:1991,cat:'pol',tag:'El experimento soviético termina',
+ desc:'Gorbachev renuncia el 25 de diciembre. Quince repúblicas se independizan. El orden bipolar cede a la unipolaridad americana. Empieza la transición hacia un mundo multipolar.',
+ impacts:{pol:-95,tech:30,eco:70,rel:20,conf:-50},
+ certs:{pol:'fact',tech:'inference',eco:'fact',rel:'inference',conf:'fact'},
+ cons:['covid'],
+ frag:60,assum:['La economía soviética habría colapsado inevitablemente sin reformas de mercado','El nacionalismo en las repúblicas era incontrolable independientemente del Kremlin'],
+ mods:{
+  invert:{
+   summary:'La URSS sobrevive: Gorbachev es depuesto en 1991, pero no por el colapso —sino por un golpe duro del Partido que revierte la glasnost. La URSS entra en los años 90 como una dictadura rígida pero estable, similar a China en 1992.',
+   dims:{pol:'Sin el colapso soviético, no hay expansión de la OTAN hacia el este europeo. Polonia, Hungría y los países bálticos no son miembros de la alianza atlántica. Rusia no vive la humillación de los años 90. Putin —si existe como político— tiene una Rusia más segura y más cooperativa.',tech:'Una URSS que sobrevive compite en tecnología con Occidente. La carrera espacial no termina. Internet se desarrolla en paralelo con una intranet soviética. Los estándares tecnológicos globales son más heterogéneos, como hoy pasa con China.',eco:'Una URSS que sobrevive negocia con el mercado global desde una posición de fuerza. No hay el colapso económico de los años 90 que empobreció a 150 millones de personas. Pero tampoco hay las privatizaciones que crearon a los oligarcas. La economía rusa en 2024 sería más estatal, probablemente más igual y menos rica.',rel:'Sin el vacío espiritual post-soviético de los años 90, el renacimiento del nacionalismo ruso ortodoxo —que Putín ha usado políticamente— no ocurre de la misma forma. La Iglesia Ortodoxa no recupera su papel central en la identidad rusa. El secularismo soviético se mantiene más.',conf:'Sin la sensación de humillación post-soviética, la política exterior rusa es menos revanchista. No hay guerra en Georgia (2008) ni anexión de Crimea (2014). La geopolítica euroasiática de los años 2000 es más estable —o se desestabiliza por otras razones.'}
+  },
+  remove:{
+   summary:'La URSS se reforma de forma radical antes del colapso: en 1989, una facción reformista liderada por Yakovlev y Shevardnadze implementa una transición al capitalismo de mercado manteniendo el Estado federal. Una versión rusa del milagro chino.',
+   dims:{pol:'Una URSS-mercado es una potencia con 290 millones de habitantes y recursos naturales inmensos. No hay el vacío de poder en Europa del Este que la OTAN llenó. El orden internacional de los años 90 es bipolar —no unipolar. El "Momento Unipolar" americano de los 90 no existe.',tech:'Una URSS capitalista invierte sus ingenieros —los mejores matemáticos del mundo— en tecnología civil, no solo militar. La escuela rusa de computación y matemáticas produce empresas tecnológicas que compiten con Silicon Valley desde los años 90.',eco:'La economía de Eurasia integrada al mercado global tiene un impacto enorme. Los recursos energéticos rusos —petróleo, gas, metales raros— se desarrollan con capital occidental pero en un Estado que mantiene su soberanía. El mundo de los años 90 es más multipolar económicamente.',rel:'Sin el colapso del sistema de valores soviético, el vacío espiritual que llenaron el nacionalismo ortodoxo y sectas diversas no existe de la misma forma. La URSS-mercado es un Estado laico funcional, como Francia o Alemania.',conf:'Sin el colapso y la humillación, no hay el resentimiento que Putin canalizó hacia el revanchismo. Pero una URSS-mercado sigue siendo un actor con intereses propios en Ucrania, Georgia y Asia Central. Los conflictos son más diplomáticos, menos militares —pero no desaparecen.'}
+  },
+  accelerate:{
+   summary:'El colapso ocurre en 1985, cuando Gorbachev acaba de tomar el poder. Sin la Perestroika ni el tiempo para una transición ordenada, el colapso es más caótico. Las armas nucleares soviéticas quedan dispersas en repúblicas sin control central.',
+   dims:{pol:'Un colapso soviético en 1985 deja el mundo sin la capacidad soviética de gestionar su propio arsenal nuclear. Kazajistán, Ucrania y Bielorrusia emergen como potencias nucleares de facto. La no proliferación nuclear —el gran logro del orden internacional post-1991— fracasa.',tech:'Sin los acuerdos de control de armamentos START —que requirieron una URSS funcional para negociarse—, la carrera armamentística nuclear continúa. El financiamiento en defensa absorbe recursos que en la historia real fueron a internet y biotecnología.',eco:'Un colapso más temprano y más caótico produce una crisis económica más profunda. Sin el aparato del Partido para gestionar una transición, la privatización de los años 80 es aún más violenta que la de los 90. Los oligarcas emergen antes y con más poder.',rel:'El vacío espiritual del colapso llega cuando la Iglesia Ortodoxa no ha tenido tiempo de prepararse para su papel institucional. Las sectas —incluyendo las más extremas— se expanden en el caos de los años 80. El renacimiento religioso ruso es más heterogéneo y más radical.',conf:'Con arsenales nucleares en manos de repúblicas sin experiencia de Estado, el riesgo de uso accidental o de venta a terceros es alto. Los años 80 con proliferación nuclear no controlada son los años más peligrosos de la historia moderna. La gestión de esa crisis define el mundo de los 90.'}
+  }
+ }
+},
+{id:'covid',name:'COVID-19',year:2020,cat:'conf',tag:'La primera pandemia hiperconectada',
+ desc:'El SARS-CoV-2 se expande en semanas gracias a la conectividad aérea. Siete millones de muertes oficiales. Diez años de digitalización en dos. Fractura del orden multilateral y redistribución del poder económico.',
+ impacts:{pol:-60,tech:70,eco:-50,rel:10,conf:30},
+ certs:{pol:'fact',tech:'fact',eco:'fact',rel:'inference',conf:'inference'},
+ cons:[],
+ frag:75,assum:['Sin COVID, ningún nuevo patógeno pandémico habría emergido en la siguiente década','La polarización política de 2020–2024 dependía causalmente de la pandemia'],
+ mods:{
+  invert:{
+   summary:'El virus muta a una forma menos letal antes de la pandemia. Los primeros brotes en Wuhan se controlan localmente, como el SARS en 2003. El mundo experimenta una alarma epidemiológica, no una pandemia. La vida global continúa sin interrupción.',
+   dims:{pol:'Trump es casi seguro reelecto en 2020 —su economía estaba fuerte y sin la pandemia no hay el voto del "quiero normalidad". El debilitamiento del multilateralismo ocurre más lentamente. La OMS no recibe el golpe de legitimidad que sufrió en 2020.',tech:'La digitalización que la pandemia aceleró —teletrabajo masivo, telemedicina, comercio electrónico— llega de forma gradual, entre 2025 y 2030. Las empresas tecnológicas no tienen la avalancha de demanda que disparó sus valoraciones. El boom del sector tecnológico de 2020–2021 no ocurre.',eco:'La economía global no experimenta el shock de demanda de 2020. Las cadenas de suministro no se interrumpen. Sin los trillones de dólares en estímulo fiscal, la inflación de 2021–2023 no ocurre. Las tasas de interés suben más gradualmente.',rel:'Sin el aislamiento masivo y la muerte a escala visible, la búsqueda de sentido religiosa que impulsó la pandemia no tiene el mismo combustible. Las comunidades religiosas en línea —que crecieron enormemente— mantienen un perfil más bajo.',conf:'Sin el COVID como catalizador de desconfianza en las instituciones, la polarización política en democracias occidentales es menor. El movimiento antivacunas no alcanza la escala que tuvo. El terreno fértil para la desinformación es más pequeño.'}
+  },
+  remove:{
+   summary:'Los coronavirus no existen como familia viral. La gripe estacional sigue siendo el mayor patógeno respiratorio. La infraestructura de salud pública global no se enfrenta nunca al desafío que reveló sus debilidades. El mundo ignora que era vulnerable.',
+   dims:{pol:'Sin la prueba de estrés que fue el COVID, los sistemas políticos no saben que son frágiles ante emergencias globales. La cooperación multilateral sigue en el estado de 2019: deteriorada pero funcional. La OMS no tiene ni el golpe de legitimidad ni la oportunidad de reforma que el COVID trajo.',tech:'Sin la pandemia, la curva de adopción del teletrabajo, la telemedicina y el comercio electrónico es mucho más lenta. Las plataformas digitales siguen creciendo, pero sin el salto discontinuo de 2020. La inteligencia artificial no tiene el auge de inversión que generó el boom tecnológico post-pandemia.',eco:'La economía de 2020–2024 sin COVID es más estable pero menos transformada. No hay la destrucción creativa que la pandemia forzó en sectores como el turismo, el comercio minorista y la hostelería. Las empresas zombi que la pandemia mató siguen operando.',rel:'Sin la mortalidad masiva y el aislamiento, las preguntas existenciales que la pandemia generó —¿qué importa realmente? ¿cómo quiero vivir?— no tienen la urgencia que tuvieron. Las grandes renuncias laborales de 2021–2022 no ocurren. La gente vuelve menos a la religión pero también la cuestiona menos.',conf:'Sin el shock de la pandemia como catalizador, la tensión entre China y Occidente sobre el origen del virus no existe. Las relaciones EEUU-China de 2020–2024 son tensas —por el comercio y Taiwan— pero sin el componente emocional adicional del COVID.'}
+  },
+  accelerate:{
+   summary:'Una pandemia equivalente golpea en 2008, simultáneamente con la crisis financiera global. El mundo enfrenta colapso económico y colapso sanitario al mismo tiempo. Los sistemas de salud, ya presionados por la recesión, se desmoronan.',
+   dims:{pol:'Obama llega a la presidencia con dos crisis simultáneas. El Tea Party —que surgió de la crisis financiera— también absorbe el resentimiento sanitario. La polarización política americana de los años 10 es más intensa y más temprana. Trump podría ganar en 2012, no en 2016.',tech:'La pandemia de 2008 acelera la digitalización una década antes. El iPhone acaba de salir (2007). La adopción masiva de smartphones y apps ocurre en el contexto de confinamiento. El ecosistema de aplicaciones móviles y el teletrabajo emergen en 2009–2010, no en 2020.',eco:'La doble crisis —financiera y sanitaria— produce una recesión más profunda que la de 2008 y que la de 2020 por separado. El desempleo alcanza el 20–25 % en países desarrollados. Los programas de estímulo son masivos. La deuda pública se dispara una década antes.',rel:'La combinación de crisis financiera y pandemia produce un regreso masivo a lo religioso en 2008–2010. Las megaiglesias evangelicales en EEUU —que crecieron con la crisis del 2008— también capitalizan el miedo sanitario. La politización de la religión llega antes.',conf:'Una pandemia global en 2008 en plena guerra de Afganistán y al inicio de la crisis en Iraq produce un reordenamiento inmediato de prioridades militares. EEUU retira tropas para gestionar la emergencia doméstica. El vacío de poder en Afganistán e Iraq llega diez años antes.'}
+  }
+ }
+}
+];
+
+// ── STATE ──
+var selEv=null,modType='invert',activeMod=null;
+var visCats={pol:true,tech:true,eco:true,rel:true,conf:true};
+var cw=0,ch=0,seisData=[],seisRAF=null,seisFrame=0;
+var NPOS=[[.10,.13],[.32,.08],[.58,.10],[.82,.14],[.07,.39],[.26,.35],[.50,.32],[.74,.39],[.16,.64],[.40,.61],[.64,.59],[.88,.64]];
+
+document.getElementById('ob-btn').addEventListener('click',function(){document.getElementById('onboard').style.display='none';});
+
+function init(){renderList();initCanvas();initSeismo();}
+
+function toggleCat(cat,btn){
+  var n=Object.values(visCats).filter(function(v){return v;}).length;
+  if(visCats[cat]&&n===1)return;
+  visCats[cat]=!visCats[cat];
+  btn.className='cbtn'+(visCats[cat]?' on-'+cat:'');
+  renderList();drawCanvas();
+}
+
+function renderList(){
+  var el=document.getElementById('elist'),html='';
+  EVENTS.forEach(function(ev){
+    if(!visCats[ev.cat])return;
+    var cls='ecard',badge='';
+    if(selEv&&selEv.id===ev.id)cls+=' sel';
+    else if(activeMod&&ev.id!==activeMod.id){
+      var lvl=affLvl(ev);
+      if(lvl>.55){cls+=' aff-hi';badge='⚡ Impacto alto';}
+      else if(lvl>.28){cls+=' aff-md';badge='◈ Impacto moderado';}
+      else if(lvl>.1){cls+=' aff-lo';badge='◦ Impacto bajo';}
+    }
+    html+='<div class="'+cls+'" onclick="selEvt(\''+ev.id+'\')" style="--cc:'+CC[ev.cat]+'">'
+      +'<div class="er1"><span class="en">'+ev.name+'</span><span class="ey">'+ev.year+'</span></div>'
+      +'<div class="etag">'+ev.tag+'</div>'
+      +(badge?'<div class="ebadge">'+badge+'</div>':'')
+      +'</div>';
+  });
+  el.innerHTML=html;
+}
+
+function affLvl(ev){
+  if(!activeMod)return 0;
+  var src=EVENTS.find(function(e){return e.id===activeMod.id;});
+  if(!src)return 0;
+  var td=Math.abs(ev.year-src.year);
+  return Math.min(.9,(Math.abs(src.impacts[ev.cat]||0)/100)*.75*Math.exp(-td/600));
+}
+
+function selEvt(id){
+  selEv=EVENTS.find(function(e){return e.id===id;});
+  renderList();renderDetail();renderMod();setStep(2);
+  setStatus(selEv.name+' · '+selEv.year,false);drawCanvas();
+}
+
+function renderDetail(){
+  if(!selEv)return;
+  var ev=selEv,isM=activeMod&&activeMod.id===ev.id;
+  var shown=isM?(ev.mods[activeMod.type]?ev.mods[activeMod.type].summary:ev.desc):ev.desc;
+  document.getElementById('edb').innerHTML=
+    '<div class="edb-year">'+ev.year+'</div>'
+    +'<div class="edb-name">'+ev.name+'</div>'
+    +'<div class="edb-desc">'+shown+'</div>'
+    +'<div class="edb-tags">'
+    +'<span class="etg etg-fact">● Alta plausibilidad</span>'
+    +'<span class="etg" style="background:'+CC[ev.cat]+'22;color:'+CC[ev.cat]+';border:1px solid '+CC[ev.cat]+'60">'+CN[ev.cat]+'</span>'
+    +(isM?'<span class="etg etg-mod">⚡ Contrafactual activo</span>':'')
+    +'</div>';
+}
+
+function renderMod(){
+  if(!selEv){document.getElementById('mod-box').innerHTML='<div class="mod-empty">Selecciona un evento para activar el motor</div>';return;}
+  var ev=selEv;
+  var labels={invert:'Resultado opuesto',remove:'Nunca ocurrió',accelerate:'50 años antes'};
+  var texts={invert:ev.mods.invert.summary,remove:ev.mods.remove.summary,accelerate:ev.mods.accelerate.summary};
+  var btns=['invert','remove','accelerate'].map(function(t){
+    return '<button class="mt-btn'+(modType===t?' act':'')+'" data-mtype="'+t+'" onclick="setMT(\''+t+'\')">'+labels[t]+'</button>';
+  }).join('');
+  document.getElementById('mod-box').innerHTML=
+    '<div class="mod-types">'+btns+'</div>'
+    +'<div class="mod-desc" id="mdesc">'+texts[modType]+'</div>'
+    +'<button class="btn-apply" onclick="applyMod()">ACTIVAR MOTOR CAUSAL →</button>'
+    +(activeMod?'<button class="btn-reset" onclick="resetAll()">↺ Restaurar timeline original</button>':'');
+}
+
+function setMT(t){
+  modType=t;
+  document.querySelectorAll('[data-mtype]').forEach(function(b){b.classList.toggle('act',b.dataset.mtype===t);});
+  var d=document.getElementById('mdesc');
+  if(d&&selEv)d.textContent=selEv.mods[t].summary;
+}
+
+function applyMod(){
+  if(!selEv)return;
+  activeMod={id:selEv.id,type:modType};
+  renderList();renderDetail();renderMod();renderLedger(selEv);renderFrag(selEv);
+  triggerSeismo(selEv);drawCanvas();setStep(3);
+  setStatus('Modificación activa: '+selEv.name,true);
+  if(document.getElementById('ov-div').classList.contains('on'))renderDiv();
+}
+
+function renderLedger(ev){
+  var mult=modType==='remove'?1.25:modType==='accelerate'?.72:1.0;
+  var mod=ev.mods[modType];
+  var html='';
+  var dims=[
+    {k:'pol',l:'Política'},{k:'tech',l:'Tecnología'},{k:'eco',l:'Economía'},
+    {k:'rel',l:'Cultura y religión'},{k:'conf',l:'Conflicto'}
+  ];
+  dims.forEach(function(dim){
+    var raw=ev.impacts[dim.k]||0,val=Math.round(raw*mult),abs=Math.abs(val),pos=val>0;
+    var col=pos?'var(--green)':val<0?'var(--coral)':'var(--text3)';
+    var sign=pos?'+':'';
+    var cert=ev.certs?ev.certs[dim.k]||'inference':'inference';
+    var cdotCls=cert==='fact'?'cdot cdot-f':cert==='inference'?'cdot cdot-i':'cdot cdot-s';
+    var word=abs<5?'Sin cambio apreciable':pos?(abs>74?'Transformación total':abs>49?'Impacto fuerte':'Impacto moderado'):(abs>74?'Colapso / ruptura':abs>49?'Deterioro severo':'Deterioro moderado');
+    var narr=mod&&mod.dims&&mod.dims[dim.k]?mod.dims[dim.k]:'Análisis no disponible para esta combinación.';
+    html+='<div class="imp-dim">'
+      +'<div class="imp-hdr" onclick="togDim(\''+dim.k+'\')">'
+      +'<span class="imp-lbl"><span class="'+cdotCls+'"></span>'+dim.l+'</span>'
+      +'<span class="imp-score" style="color:'+col+'">'+sign+val+' <span class="imp-score-word">'+word+'</span></span>'
+      +'</div>'
+      +'<div class="imp-track"><div class="imp-fill" id="if-'+dim.k+'" style="width:0%;background:'+col+'"></div></div>'
+      +'<div class="imp-narr" id="in-'+dim.k+'">'+narr+'</div>'
+      +'</div>';
+  });
+  document.getElementById('ledger').innerHTML=html;
+  setTimeout(function(){
+    dims.forEach(function(dim){
+      var raw=ev.impacts[dim.k]||0,val=Math.round(raw*(modType==='remove'?1.25:modType==='accelerate'?.72:1.0));
+      var b=document.getElementById('if-'+dim.k);
+      if(b)b.style.width=Math.abs(val)+'%';
+    });
+  },30);
+}
+
+function togDim(k){var n=document.getElementById('in-'+k);if(n)n.classList.toggle('open');}
+
+function renderFrag(ev){
+  var sc=ev.frag||50;
+  var col=sc<40?'var(--green)':sc<65?'var(--amber)':'var(--coral)';
+  var lvl=sc<40?'Escenario sólido':sc<65?'Inferencia razonable':'Especulación dominante';
+  var warn=sc>=60?'<div class="frag-warn on">⚠ Este escenario requiere suposiciones de baja plausibilidad para sostenerse. Explore con sentido crítico.</div>':'';
+  var assums=(ev.assum||[]).map(function(a){return '<div class="fa-item'+(sc>=65?' strong':'')+'">→ '+a+'</div>';}).join('');
+  var assumsH=assums?'<div class="frag-assum"><div class="fa-label">Suposiciones clave:</div>'+assums+'</div>':'';
+  document.getElementById('frag-box').innerHTML=
+    '<div class="frag-top"><span class="frag-num" id="fnum" style="color:'+col+'">0 %</span>'
+    +'<div class="frag-meta"><div class="frag-level" style="color:'+col+'">'+lvl+'</div><div class="frag-sub">del escenario en suposiciones frágiles</div></div></div>'
+    +'<div class="frag-track"><div class="frag-fill" id="ffill" style="width:0%;background:'+col+'"></div></div>'
+    +'<div class="frag-scale"><span>Sólido</span><span>Especulativo</span></div>'
+    +warn+assumsH;
+  setTimeout(function(){
+    var f=document.getElementById('ffill');if(f)f.style.width=sc+'%';
+    animN('fnum',0,sc,800);
+  },30);
+}
+
+function animN(id,from,to,dur){
+  var el=document.getElementById(id);if(!el)return;
+  var s=performance.now();
+  function fr(now){var t=Math.min((now-s)/dur,1),e=1-Math.pow(1-t,3);el.textContent=Math.round(from+(to-from)*e)+' %';if(t<1)requestAnimationFrame(fr);}
+  requestAnimationFrame(fr);
+}
+
+function initSeismo(){
+  var c=document.getElementById('seismo'),wrap=c.parentElement;
+  function r(){c.width=wrap.clientWidth||240;c.height=52;}r();
+  if(window.ResizeObserver)new ResizeObserver(r).observe(wrap);
+}
+
+function triggerSeismo(ev){
+  document.getElementById('sidle').style.display='none';
+  var mag=Math.max.apply(null,Object.values(ev.impacts).map(Math.abs));
+  document.getElementById('sval').textContent=(mag/10).toFixed(1)+'M';
+  seisData=[];seisFrame=0;
+  if(seisRAF)cancelAnimationFrame(seisRAF);
+  doSeis(mag);
+}
+
+function doSeis(mag){
+  seisFrame++;if(seisFrame>220)return;
+  var c=document.getElementById('seismo'),ctx=c.getContext('2d'),W=c.width,H=c.height;
+  var amp=(mag/100)*(H/2-5)*Math.exp(-seisFrame/55);
+  seisData.push(H/2+(Math.random()-.5)*amp*2.2);
+  if(seisData.length>W)seisData.shift();
+  ctx.clearRect(0,0,W,H);
+  var step=W/Math.max(seisData.length,1);
+  ctx.strokeStyle='rgba(240,160,32,0.18)';ctx.lineWidth=5;
+  ctx.beginPath();seisData.forEach(function(y,i){i===0?ctx.moveTo(i*step,y):ctx.lineTo(i*step,y);});ctx.stroke();
+  ctx.strokeStyle='#f0a020';ctx.lineWidth=1.5;
+  ctx.beginPath();seisData.forEach(function(y,i){i===0?ctx.moveTo(i*step,y):ctx.lineTo(i*step,y);});ctx.stroke();
+  seisRAF=requestAnimationFrame(function(){doSeis(mag);});
+}
+
+function initCanvas(){
+  var c=document.getElementById('cv'),par=document.getElementById('center');
+  function rsz(){cw=par.clientWidth;ch=par.clientHeight-22;c.width=cw;c.height=ch;drawCanvas();}
+  rsz();if(window.ResizeObserver)new ResizeObserver(rsz).observe(par);
+  c.addEventListener('mousemove',onHov);c.addEventListener('click',onClk);
+  c.addEventListener('mouseleave',function(){document.getElementById('tip').classList.remove('on');});
+}
+
+function np(i){return[NPOS[i][0]*cw,NPOS[i][1]*ch];}
+function h2r(h){return parseInt(h.slice(1,3),16)+','+parseInt(h.slice(3,5),16)+','+parseInt(h.slice(5,7),16);}
+
+function drawCanvas(){
+  var c=document.getElementById('cv');if(!c||!cw)return;
+  var ctx=c.getContext('2d');
+  ctx.clearRect(0,0,cw,ch);ctx.fillStyle='#0a0a0c';ctx.fillRect(0,0,cw,ch);
+  ctx.strokeStyle='rgba(42,42,53,0.45)';ctx.lineWidth=0.5;
+  for(var x=0;x<cw;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,ch);ctx.stroke();}
+  for(var y=0;y<ch;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(cw,y);ctx.stroke();}
+  EVENTS.forEach(function(ev,i){
+    if(!visCats[ev.cat])return;
+    (ev.cons||[]).forEach(function(cid){
+      var j=EVENTS.findIndex(function(e){return e.id===cid;});
+      if(j<0||!visCats[EVENTS[j].cat])return;
+      var p1=np(i),p2=np(j),isMod=activeMod&&ev.id===activeMod.id;
+      var mx=(p1[0]+p2[0])/2+(Math.sin(i*1.7)*28),my=(p1[1]+p2[1])/2-38;
+      ctx.strokeStyle=isMod?'rgba(240,160,32,.4)':'rgba(58,58,72,.55)';
+      ctx.lineWidth=isMod?1.5:.5;ctx.setLineDash(isMod?[5,3]:[]);
+      ctx.beginPath();ctx.moveTo(p1[0],p1[1]);ctx.quadraticCurveTo(mx,my,p2[0],p2[1]);ctx.stroke();
+      ctx.setLineDash([]);
+      if(isMod){
+        var t=.6,bx=(1-t)*(1-t)*p1[0]+2*(1-t)*t*mx+t*t*p2[0],by=(1-t)*(1-t)*p1[1]+2*(1-t)*t*my+t*t*p2[1];
+        var ang=Math.atan2(p2[1]-p1[1],p2[0]-p1[0]);
+        ctx.save();ctx.translate(bx,by);ctx.rotate(ang);
+        ctx.fillStyle='rgba(240,160,32,.75)';
+        ctx.beginPath();ctx.moveTo(5,0);ctx.lineTo(-4,-3);ctx.lineTo(-4,3);ctx.closePath();ctx.fill();
+        ctx.restore();
+      }
+    });
+  });
+  EVENTS.forEach(function(ev,i){
+    if(!visCats[ev.cat])return;
+    var p=np(i),x=p[0],y=p[1];
+    var isSel=selEv&&selEv.id===ev.id,isMod=activeMod&&activeMod.id===ev.id;
+    var aff=affLvl(ev),col=CC[ev.cat],r=isSel||isMod?22:16;
+    if(isMod){
+      ctx.save();ctx.shadowBlur=22;ctx.shadowColor='rgba(240,160,32,.7)';
+      ctx.fillStyle='rgba(240,160,32,.12)';ctx.beginPath();ctx.arc(x,y,r+12,0,Math.PI*2);ctx.fill();
+      ctx.shadowBlur=0;ctx.restore();
+    }else if(aff>.28&&activeMod){
+      var ac=aff>.55?'#e05040':'#f0a020';
+      ctx.strokeStyle=ac;ctx.lineWidth=1;ctx.setLineDash([3,3]);
+      ctx.beginPath();ctx.arc(x,y,r+7,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+    }
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fillStyle=isMod?'#2a1e00':isSel?'rgba('+h2r(col)+',.22)':'rgba('+h2r(col)+',.09)';
+    ctx.fill();
+    ctx.strokeStyle=isMod?'#f0a020':isSel?col:col+'70';ctx.lineWidth=isSel||isMod?2:1;ctx.stroke();
+    ctx.fillStyle=isMod?'#f0a020':col;
+    ctx.font='600 10px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ev.year,x,y);
+    var nm=ev.name.length>14?ev.name.substring(0,13)+'…':ev.name;
+    ctx.font='500 9px sans-serif';ctx.fillStyle=isMod?'#ffcc60':isSel?'#e8e8f0':'#9898b0';
+    ctx.fillText(nm,x,y+r+9);
+    if(isMod){ctx.font='700 9px monospace';ctx.fillStyle='#f0a020';ctx.fillText('[MOD]',x,y-r-7);}
+  });
+}
+
+function onHov(e){
+  var rect=e.target.getBoundingClientRect(),mx=e.clientX-rect.left,my=e.clientY-rect.top;
+  var tip=document.getElementById('tip'),found=false;
+  EVENTS.forEach(function(ev,i){
+    if(!visCats[ev.cat])return;
+    var p=np(i);
+    if(Math.sqrt(Math.pow(mx-p[0],2)+Math.pow(my-p[1],2))<26){
+      found=true;
+      tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY-10)+'px';
+      tip.innerHTML='<div class="tip-name">'+ev.name+'</div><div class="tip-year">'+ev.year+' · '+CN[ev.cat]+'</div><div class="tip-desc">'+ev.tag+'</div>';
+      tip.classList.add('on');
+    }
+  });
+  if(!found)tip.classList.remove('on');
+  e.target.style.cursor=found?'pointer':'default';
+}
+
+function onClk(e){
+  var rect=e.target.getBoundingClientRect(),mx=e.clientX-rect.left,my=e.clientY-rect.top;
+  EVENTS.forEach(function(ev,i){
+    if(!visCats[ev.cat])return;
+    var p=np(i);
+    if(Math.sqrt(Math.pow(mx-p[0],2)+Math.pow(my-p[1],2))<26)selEvt(ev.id);
+  });
+}
+
+function setStep(n){
+  [1,2,3].forEach(function(i){
+    var d=document.getElementById('sn'+i);if(!d)return;
+    if(i<n){d.className='step-n done';d.textContent='✓';}
+    else if(i===n){d.className='step-n act';d.textContent=i;}
+    else{d.className='step-n';d.textContent=i;}
+    var l=document.getElementById('sl'+i);if(l)l.className='step-ln'+(n>i?' done':'');
+  });
+  var hints={1:'<b>Paso 1:</b> Haz clic en un evento del mapa o de la lista.',2:'<b>Paso 2:</b> Elige el tipo de cambio y pulsa "Activar motor causal".',3:'<b>Paso 3:</b> Haz clic en cada dimensión del ledger para leer el análisis específico. Usa "Comparar timelines" para ver el antes y después.'};
+  var h=document.getElementById('hint');if(h)h.innerHTML=hints[n]||hints[1];
+}
+
+function setMode(m){
+  ['net','div','meth'].forEach(function(id){var t=document.getElementById('tab-'+id);if(t)t.classList.toggle('active',id===m);});
+  document.getElementById('ov-div').classList.toggle('on',m==='div');
+  document.getElementById('ov-meth').classList.toggle('on',m==='meth');
+  if(m==='div')renderDiv();
+}
+
+function renderDiv(){
+  if(!activeMod){
+    document.getElementById('div-content').innerHTML='<div class="div-empty">← Aplica una modificación en el mapa causal para activar el comparador</div>';
+    document.getElementById('div-sub').textContent='Aplica una modificación para activar el comparador';
+    return;
+  }
+  var src=EVENTS.find(function(e){return e.id===activeMod.id;});
+  var mLabels={invert:'Resultado opuesto',remove:'Nunca ocurrió',accelerate:'50 años antes'};
+  var mod=src.mods[activeMod.type];
+  document.getElementById('div-sub').textContent=src.name+' ('+src.year+') — '+mLabels[activeMod.type];
+  var sorted=[].concat(EVENTS).sort(function(a,b){return a.year-b.year;});
+  var html='<div class="div-header"><div class="div-th div-real">HISTORIA REAL ●</div><div class="div-th div-alt">TIMELINE ALTERNATIVO ◈</div></div><div class="div-rows">';
+  sorted.forEach(function(ev){
+    var isM=ev.id===activeMod.id,isAfter=ev.year>src.year,isPre=ev.year<=src.year&&!isM;
+    // Real side
+    html+='<div class="dc dc-r'+(isPre?' dim':'')+'"><div class="dc-year">'+ev.year+' d.C.</div><div class="dc-name">'+ev.name+'</div><div class="dc-body">'+ev.tag+'</div></div>';
+    // Alt side
+    if(isM){
+      var ny=activeMod.type==='accelerate'?ev.year-50:ev.year;
+      // Build dimensional impacts for the modified event
+      var dimRows='';
+      var dims=[{k:'pol',l:'Política'},{k:'tech',l:'Tecnología'},{k:'eco',l:'Economía'},{k:'rel',l:'Cultura'},{k:'conf',l:'Conflicto'}];
+      if(mod&&mod.dims){
+        dimRows='<div class="dc-dim-impacts">';
+        dims.forEach(function(d){
+          if(mod.dims[d.k]){
+            var raw=src.impacts[d.k]||0,mult=activeMod.type==='remove'?1.25:activeMod.type==='accelerate'?.72:1.0,val=Math.round(raw*mult);
+            var col=val>0?'var(--green)':val<0?'var(--coral)':'var(--text3)';
+            var sign=val>0?'+':'';
+            dimRows+='<div class="dc-dim-row"><b style="color:'+col+'">'+d.l+' '+sign+val+'</b> — '+mod.dims[d.k]+'</div>';
+          }
+        });
+        dimRows+='</div>';
+      }
+      html+='<div class="dc dc-a modded"><div class="dc-year">'+ny+' d.C.</div>'
+        +'<div class="dbadge dbadge-mod">⚡ MODIFICADO</div>'
+        +'<div class="dc-name">'+ev.name+'</div>'
+        +'<div class="dc-body">'+mod.summary+'</div>'
+        +dimRows
+        +'<div class="dbadge dbadge-frag" style="margin-top:8px">FRAGILITY '+src.frag+'%</div></div>';
+    }else if(isAfter){
+      var unc=src.frag>60;
+      html+='<div class="dc dc-a proj"><div class="dc-year">'+ev.year+'</div>'
+        +'<div class="dbadge '+(unc?'dbadge-frag':'dbadge-unc')+'">'+(unc?'⚠ INCIERTO':'PROYECTADO')+'</div>'
+        +'<div class="dc-name">'+ev.name+'</div>'
+        +'<div class="dc-body" style="color:var(--text2);font-style:italic">'+
+        (src.mods[activeMod.type]&&src.mods[activeMod.type].dims&&src.mods[activeMod.type].dims[ev.cat]?
+          'El escenario alternativo afecta directamente esta área: '+src.mods[activeMod.type].dims[ev.cat].split('.')[0]+'.':
+          'Las consecuencias del cambio en ['+src.name+'] alteran este evento de formas que dependen de '+(src.assum[0]||'múltiples variables no resueltas')+'.'
+        )+'</div></div>';
+    }else{
+      html+='<div class="dc dc-a dim"><div class="dc-year">'+ev.year+' d.C.</div><div class="dc-name">'+ev.name+'</div><div class="dc-body" style="color:var(--text3)">Sin cambios en este periodo</div></div>';
+    }
+  });
+  html+='</div>';
+  document.getElementById('div-content').innerHTML=html;
+}
+
+function resetAll(){
+  activeMod=null;seisData=[];
+  if(seisRAF)cancelAnimationFrame(seisRAF);
+  document.getElementById('sval').textContent='—';
+  document.getElementById('sidle').style.display='flex';
+  var sc=document.getElementById('seismo');if(sc)sc.getContext('2d').clearRect(0,0,sc.width,sc.height);
+  document.getElementById('ledger').innerHTML='<div class="imp-empty">Los impactos aparecen al activar una modificación</div>';
+  document.getElementById('frag-box').innerHTML='<div class="frag-empty">Activa una modificación para ver el índice de fragilidad</div>';
+  renderList();renderDetail();renderMod();drawCanvas();
+  setStatus('Timeline restaurado',false);setStep(selEv?2:1);
+}
+
+function setStatus(msg,pulse){
+  document.getElementById('stext').textContent=msg;
+  document.getElementById('sdot').classList.toggle('pulse',pulse);
+}
+
+init();
+</script>
+</body>
+</html>
